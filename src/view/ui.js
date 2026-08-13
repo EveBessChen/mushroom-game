@@ -388,7 +388,7 @@ export class StartScreen {
 }
 
 // ====== 叙述画面 ======
-// 5 幕怀旧铅笔风故事，玩家点"下一幕"前进或"跳过"直接进游戏；最后一幕"下一幕"变成"开始探险"
+// 7 幕 3D 低多边形故事，玩家点"下一幕"前进或"跳过"直接进游戏；最后一幕"下一幕"变成"开始探险"
 export class StoryScreen {
   constructor() {
     this.el = document.getElementById('story-screen');
@@ -404,17 +404,21 @@ export class StoryScreen {
     this.skipBtn.addEventListener('click', () => this._finish());
   }
 
-  // 5 幕文案（（来自用户口述整理）
+  // 7 幕文案（用户口述整理，补了"进山/教认蘑菇/采蘑菇"三个中间场景）
   static SCENES = [
     { img: 'assets/textures/story/scene-1.png',
       text: '在云北平原的深处，有一个被群山环绕的小山谷。小姑娘从小就跟着奶奶住在这里，听着山风与鸟鸣长大。' },
     { img: 'assets/textures/story/scene-2.png',
-      text: '她最喜欢的事，就是背上小竹篓，跟着奶奶走进山林，采各种各样的蘑菇。' },
+      text: '奶奶总是牵着她的小手走进山林。山路上的每一棵树、每一朵花，奶奶都认得。' },
     { img: 'assets/textures/story/scene-3.png',
-      text: '如今小姑娘已经十岁了。奶奶的年纪越来越大，身体也大不如前。' },
+      text: '奶奶蹲在大树边，指着树根旁的小蘑菇，教小姑娘辨认哪些能吃、哪些要小心。' },
     { img: 'assets/textures/story/scene-4.png',
-      text: '有一天，奶奶在田里倒下了。听村里的老人说，山顶那传说中的七彩蘑菇，能治好奶奶的病。' },
+      text: '小姑娘最喜欢的事，就是背上小竹篓，跟着奶奶采遍山里各种各样的蘑菇。' },
     { img: 'assets/textures/story/scene-5.png',
+      text: '如今小姑娘已经十岁了。奶奶的年纪越来越大，身体也大不如前。' },
+    { img: 'assets/textures/story/scene-6.png',
+      text: '有一天，奶奶在田里倒下了。听村里的老人说，山顶那传说中的七彩蘑菇，能治好奶奶的病。' },
+    { img: 'assets/textures/story/scene-7.png',
       text: '为了实现奶奶采遍山里所有蘑菇的心愿，也为了找回那朵七彩蘑菇，小姑娘背起竹篓，踏上了旅程。' },
   ];
 

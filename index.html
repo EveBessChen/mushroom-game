@@ -204,17 +204,19 @@
 
     #loading { position: fixed; inset: 0; background: #cfeeff; display: flex; align-items: center; justify-content: center; font-size: 20px; color: #2c7a3f; z-index: 100; }
 
-    /* ===== 开始界面 ===== */
+    /* ===== 开始界面（3D 主视觉背景） ===== */
     #start-screen {
       position: fixed; inset: 0;
-      background: linear-gradient(180deg, rgba(60,80,50,.92), rgba(40,50,35,.95));
+      background:
+        linear-gradient(180deg, rgba(30,40,28,.45) 0%, rgba(18,26,18,.72) 100%),
+        url('assets/textures/title-bg.png') center/cover no-repeat;
       display: flex; flex-direction: column;
       align-items: center; justify-content: center;
       z-index: 90; color: #fff;
       padding: 24px;
     }
-    .start-title { font-size: 52px; font-weight: 700; color: #ffd54a; text-shadow: 0 4px 12px rgba(0,0,0,.5); margin-bottom: 12px; letter-spacing: 4px; }
-    .start-subtitle { font-size: 18px; color: #fff2c5; margin-bottom: 48px; letter-spacing: 2px; }
+    .start-title { font-size: 54px; font-weight: 700; color: #ffd54a; text-shadow: 0 4px 18px rgba(0,0,0,.6), 0 2px 4px rgba(0,0,0,.5); margin-bottom: 12px; letter-spacing: 4px; }
+    .start-subtitle { font-size: 18px; color: #fff2c5; text-shadow: 0 2px 8px rgba(0,0,0,.55); margin-bottom: 48px; letter-spacing: 2px; }
     .start-menu { display: flex; flex-direction: column; gap: 16px; }
     .start-btn {
       padding: 18px 56px; border-radius: 999px; border: none;
