@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>3D Model Viewer - 森林场景（起点+小木屋）</title>
+  <script type="module" src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js"></script>
+  <style>
+    body { margin: 0; overflow: hidden; background: #f0f0f0; }
+    model-viewer { width: 100vw; height: 100vh; }
+    .label {
+      position: fixed; top: 12px; left: 12px; z-index: 10;
+      background: rgba(255,255,255,.85); border-radius: 8px;
+      padding: 8px 14px; font: 14px/1.5 -apple-system, "PingFang SC", sans-serif;
+      color: #333; box-shadow: 0 2px 8px rgba(0,0,0,.08);
+    }
+  </style>
+</head>
+<body>
+  <div class="label">🌲 森林场景：山丘 + 小溪 + 起点木牌 + 小木屋 · 拖动旋转 / 滚轮缩放</div>
+  <model-viewer src="forest-scene.glb"
+    camera-controls auto-rotate shadow-intensity="1">
+  </model-viewer>
+</body>
+</html>

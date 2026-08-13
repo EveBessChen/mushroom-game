@@ -1,0 +1,8 @@
+# 依赖 / 环境
+node_modules/
+.workbuddy/
+.DS_Store
+*.log
+
+# 临时文件
+/tmp/
