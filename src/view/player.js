@@ -17,12 +17,15 @@ export async function createPlayer(scene) {
   const gltf = await loader.loadAsync('assets/models/girl-with-basket-v2.glb');
   const model = gltf.scene;
   model.traverse((o) => { if (o.isMesh) { o.castShadow = true; } });
-  // 让模型"站稳"在地面中心
+  // 先统一缩放，再按缩放后的包围盒定位——否则 scale 围绕模型原点放大，
+  // 会把"脚底到中心的距离"也放大，导致脚底陷进地下。
+  model.scale.setScalar(PLAYER_SCALE);
   const box = new THREE.Box3().setFromObject(model);
   const center = box.getCenter(new THREE.Vector3());
-  model.position.sub(center);          // 居中
-  model.position.y += (box.max.y - box.min.y) / 2 + Y_LIFT; // 再抬起到脚底贴地
-  model.scale.setScalar(PLAYER_SCALE);
+  model.position.x -= center.x;   // 水平居中
+  model.position.z -= center.z;
+  model.position.y -= box.min.y;  // 脚底对齐 group 原点（Y=0）
+  model.position.y += Y_LIFT;     // 微抬，避免地面起伏把脚埋住
   group.add(model);
 
   const state = {
