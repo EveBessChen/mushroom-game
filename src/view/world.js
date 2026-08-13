@@ -1,6 +1,7 @@
 // world.js —— 搭建当前关卡的环境：地形、河流、小木屋、松树、蘑菇、金币、落石区、卷轴
 import * as THREE from 'three';
 import { getLevel, MUSHROOM_TYPES, SCROLL_TYPES } from '../content/index.js';
+import { groundHeight } from '../core/terrain.js';
 
 // 低多边形风格的通用材质
 function mat(color, rough = 0.9) {
@@ -11,14 +12,10 @@ function makeGround(scene, lvl) {
   const size = lvl.bounds * 2 + 30;
   const geo = new THREE.PlaneGeometry(size, size, 24, 24);
   geo.rotateX(-Math.PI / 2);
-  // 轻微起伏（边缘略高，中间平缓好走）
+  // 轻微起伏（边缘略高，中间平缓好走）——高度统一用 core/terrain.js 的 groundHeight
   const pos = geo.attributes.position;
   for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i), z = pos.getZ(i);
-    const d = Math.sqrt(x * x + z * z);
-    const edge = THREE.MathUtils.smoothstep(d, lvl.bounds * 0.7, lvl.bounds * 1.4);
-    const bump = Math.sin(x * 0.15) * Math.cos(z * 0.15) * 0.4;
-    pos.setY(i, bump * 0.3 + edge * 3);
+    pos.setY(i, groundHeight(pos.getX(i), pos.getZ(i), lvl.bounds));
   }
   geo.computeVertexNormals();
   const ground = new THREE.Mesh(geo, mat(0x7ec850));

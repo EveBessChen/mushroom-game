@@ -4,9 +4,10 @@ import * as THREE from 'three';
 import { GLTFLoader } from '../../lib/loaders/GLTFLoader.js';
 import { getLevel } from '../content/index.js';
 import { movePlayer } from '../core/rules.js';
+import { groundHeight } from '../core/terrain.js';
 
 const PLAYER_SCALE = 1.6; // 让人物在世界地图里更显眼（避免陷在草地里）
-const Y_LIFT = 0.15; // 抬起一点，避免地面起伏把脚埋住
+const Y_LIFT = 0.15; // 脚底相对地面的微抬余量（Y 已跟随地形，这里只是避免脚底嵌入草面）
 
 export async function createPlayer(scene) {
   const group = new THREE.Group();
@@ -24,8 +25,7 @@ export async function createPlayer(scene) {
   const center = box.getCenter(new THREE.Vector3());
   model.position.x -= center.x;   // 水平居中
   model.position.z -= center.z;
-  model.position.y -= box.min.y;  // 脚底对齐 group 原点（Y=0）
-  model.position.y += Y_LIFT;     // 微抬，避免地面起伏把脚埋住
+  model.position.y -= box.min.y;  // 脚底严格对齐 group 原点（Y=0）
   group.add(model);
 
   const state = {
@@ -47,6 +47,8 @@ export async function createPlayer(scene) {
     state.heading = r.heading;
     group.position.x = r.x;
     group.position.z = r.z;
+    // 玩家 Y 跟随地面高度：无论平地/高坡/低洼都贴合地面
+    group.position.y = groundHeight(r.x, r.z, getLevel().bounds) + Y_LIFT;
     // 表现：转身 + 走路小颠簸（只读状态，不决定玩法）
     if (r.moving) {
       group.rotation.y = state.heading;
@@ -61,7 +63,7 @@ export async function createPlayer(scene) {
   // 把玩家瞬间移回出生点（关卡切换、复活用）
   function respawnToStart() {
     const l = getLevel();
-    group.position.set(l.playerStart.x, 0, l.playerStart.z);
+    group.position.set(l.playerStart.x, groundHeight(l.playerStart.x, l.playerStart.z, l.bounds) + Y_LIFT, l.playerStart.z);
   }
 
   return { group, model, state, update, respawnToStart };
