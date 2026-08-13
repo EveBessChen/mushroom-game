@@ -13,6 +13,11 @@ const { chromium } = require('playwright');
   page.on('requestfailed', (r) => failedRequests.push(r.url() + ' -> ' + r.failure().errorText));
 
   await page.goto('http://127.0.0.1:8017/index.html', { waitUntil: 'domcontentloaded', timeout: 15000 });
+  await page.waitForTimeout(1500);
+  // 跳过开始界面（点"开始游戏"）+ 跳过叙述画面（点"跳过"），直接进游戏
+  await page.click('button[data-action="start"]').catch(() => {});
+  await page.waitForTimeout(300);
+  await page.click('#story-skip').catch(() => {});
   await page.waitForTimeout(5500); // 等模型加载
 
   // 1. 初始画面

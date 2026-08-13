@@ -11,7 +11,7 @@ import { createPlayer } from './view/player.js';
 import { FollowCamera } from './view/camera.js';
 import { Input } from './platform/input.js';
 import { GameMap } from './view/minimap.js';
-import { UI } from './view/ui.js';
+import { UI, StartScreen, StoryScreen } from './view/ui.js';
 import {
   BP_CAP, STORAGE_CAP, MAX_HP,
   createInventory, createLevelState, resetLevelState,
@@ -34,6 +34,8 @@ camera.position.set(0, 12, 20);
 
 const input = new Input(canvas);
 const ui = new UI();
+const startScreen = new StartScreen();
+const storyScreen = new StoryScreen();
 
 // 权威状态（来自 core/state.js）
 const inv = createInventory();   // 跨关卡持久库存
@@ -424,14 +426,32 @@ window.addEventListener('resize', () => {
 });
 
 (async function init() {
-  try {
-    await loadLevel('level-01');
-    document.getElementById('loading').style.display = 'none';
-    ui.hint('用 W A S D 走路，按空格采蘑菇，去小木屋吧！', 4000);
-    requestAnimationFrame(loop);
-  } catch (err) {
-    document.getElementById('loading').textContent = '加载失败：' + err.message;
-    console.error(err);
+  // 先隐藏 loading（避免和开始界面重叠）
+  document.getElementById('loading').style.display = 'none';
+
+  // 阶段 1：开始界面（用户点"开始游戏"才往下走）
+  startScreen.show({
+    onStart: () => {
+      startScreen.hide();
+      // 阶段 2：叙述画面（5 幕故事，最后一幕"下一幕"变成"开始探险"）
+      storyScreen.show({
+        onFinish: startGame,
+      });
+    },
+  });
+
+  async function startGame() {
+    storyScreen.hide();
+    document.getElementById('loading').style.display = 'flex';
+    try {
+      await loadLevel('level-01');
+      document.getElementById('loading').style.display = 'none';
+      ui.hint('用 W A S D 走路，按空格采蘑菇，去小木屋吧！', 4000);
+      requestAnimationFrame(loop);
+    } catch (err) {
+      document.getElementById('loading').textContent = '加载失败：' + err.message;
+      console.error(err);
+    }
   }
 })();
 

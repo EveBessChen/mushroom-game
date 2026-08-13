@@ -167,6 +167,67 @@
     #confirm-no { background: #eee; color: #555; }
 
     #loading { position: fixed; inset: 0; background: #cfeeff; display: flex; align-items: center; justify-content: center; font-size: 20px; color: #2c7a3f; z-index: 100; }
+
+    /* ===== 开始界面 ===== */
+    #start-screen {
+      position: fixed; inset: 0;
+      background: linear-gradient(180deg, rgba(60,80,50,.92), rgba(40,50,35,.95));
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      z-index: 90; color: #fff;
+      padding: 24px;
+    }
+    .start-title { font-size: 52px; font-weight: 700; color: #ffd54a; text-shadow: 0 4px 12px rgba(0,0,0,.5); margin-bottom: 12px; letter-spacing: 4px; }
+    .start-subtitle { font-size: 18px; color: #fff2c5; margin-bottom: 48px; letter-spacing: 2px; }
+    .start-menu { display: flex; flex-direction: column; gap: 16px; }
+    .start-btn {
+      padding: 18px 56px; border-radius: 999px; border: none;
+      background: linear-gradient(180deg, #ffd54a, #f5a623);
+      color: #5b3a1e; font-size: 20px; font-weight: 700; cursor: pointer;
+      box-shadow: 0 6px 16px rgba(245,166,35,.4);
+      min-width: 300px;
+      transition: transform .15s, box-shadow .15s;
+    }
+    .start-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(245,166,35,.5); }
+    .start-btn.disabled { opacity: 0.45; cursor: not-allowed; background: linear-gradient(180deg, #888, #666); box-shadow: none; }
+    .start-hint { margin-top: 32px; font-size: 12px; color: rgba(255,255,255,.55); }
+
+    /* ===== 叙述画面 ===== */
+    #story-screen {
+      position: fixed; inset: 0;
+      background: linear-gradient(180deg, #f5ebd2 0%, #e8d8b0 100%);
+      display: none; flex-direction: column;
+      align-items: center; justify-content: center;
+      z-index: 85; color: #5b3a1e;
+      padding: 32px;
+    }
+    .story-img-wrap {
+      width: min(720px, 80vw); aspect-ratio: 3 / 2;
+      background: #d6c08a; border-radius: 18px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; color: #8b6f3f;
+      border: 4px solid #c0a878;
+      margin-bottom: 28px;
+      overflow: hidden;
+      box-shadow: 0 8px 24px rgba(0,0,0,.15);
+    }
+    .story-img-wrap img { width: 100%; height: 100%; object-fit: cover; }
+    .story-text {
+      max-width: 720px; font-size: 19px; line-height: 1.9;
+      color: #3a2515; text-align: center;
+      margin-bottom: 28px; min-height: 100px;
+      font-weight: 500;
+    }
+    .story-controls { display: flex; gap: 14px; align-items: center; }
+    .story-btn {
+      padding: 12px 32px; border-radius: 999px; border: none;
+      background: #8b6f3f; color: #fff;
+      font-size: 16px; font-weight: 600; cursor: pointer;
+      transition: transform .15s;
+    }
+    .story-btn:hover { transform: translateY(-1px); }
+    .story-btn.primary { background: linear-gradient(180deg, #ffd54a, #f5a623); color: #5b3a1e; box-shadow: 0 4px 12px rgba(245,166,35,.4); }
+    .story-progress { font-size: 13px; color: #8b6f3f; margin-top: 16px; letter-spacing: 1px; }
   </style>
   <script type="importmap">
     { "imports": { "three": "./lib/three.module.js" } }
@@ -248,6 +309,29 @@
       <button id="confirm-yes" class="confirm-btn">确定销毁</button>
       <button id="confirm-no" class="confirm-btn">取消</button>
     </div>
+  </div>
+
+  <!-- 开始界面 -->
+  <div id="start-screen">
+    <div class="start-title">采蘑菇的小姑娘</div>
+    <div class="start-subtitle">云北山谷的蘑菇奇遇</div>
+    <div class="start-menu">
+      <button class="start-btn" data-action="start">🍄 开始游戏</button>
+      <button class="start-btn disabled" data-action="load">📁 读取存档（暂未开放）</button>
+      <button class="start-btn disabled" data-action="settings">⚙️ 设置（暂未开放）</button>
+    </div>
+    <div class="start-hint">点击开始游戏，开启奶奶与蘑菇的旅程</div>
+  </div>
+
+  <!-- 叙述画面 -->
+  <div id="story-screen">
+    <div class="story-img-wrap" id="story-img">🖼️ 场景图（占位，3b 阶段用 ImageGen 生成）</div>
+    <div class="story-text" id="story-text"></div>
+    <div class="story-controls">
+      <button class="story-btn" id="story-skip">跳过</button>
+      <button class="story-btn primary" id="story-next">下一幕 →</button>
+    </div>
+    <div class="story-progress" id="story-progress">第 1 / 5 幕</div>
   </div>
 
   <div id="loading">正在进入山林…</div>

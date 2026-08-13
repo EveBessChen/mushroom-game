@@ -341,3 +341,93 @@ export class UI {
     });
   }
 }
+
+// ====== 开始界面 ======
+// 三板块：开始游戏 / 读取存档 / 设置（存档和设置先占位"暂未开放"）
+export class StartScreen {
+  constructor() {
+    this.el = document.getElementById('start-screen');
+    this._listeners = {};
+    this.el.querySelectorAll('[data-action]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (btn.classList.contains('disabled')) return;
+        const cb = this._listeners[btn.dataset.action];
+        if (cb) cb();
+      });
+    });
+  }
+  show(callbacks = {}) {
+    // 支持 {onStart, onLoad, onSettings}——去掉 on 前缀转小写，匹配按钮 data-action
+    for (const [k, v] of Object.entries(callbacks)) {
+      const action = k.replace(/^on/, '').toLowerCase();
+      this._listeners[action] = v;
+    }
+    this.el.style.display = 'flex';
+  }
+  hide() { this.el.style.display = 'none'; }
+}
+
+// ====== 叙述画面 ======
+// 5 幕怀旧铅笔风故事，玩家点"下一幕"前进或"跳过"直接进游戏；最后一幕"下一幕"变成"开始探险"
+export class StoryScreen {
+  constructor() {
+    this.el = document.getElementById('story-screen');
+    this.imgEl = document.getElementById('story-img');
+    this.textEl = document.getElementById('story-text');
+    this.nextBtn = document.getElementById('story-next');
+    this.skipBtn = document.getElementById('story-skip');
+    this.progressEl = document.getElementById('story-progress');
+    this._idx = 0;
+    this._onFinish = null;
+
+    this.nextBtn.addEventListener('click', () => this._next());
+    this.skipBtn.addEventListener('click', () => this._finish());
+  }
+
+  // 5 幕文案（（来自用户口述整理）
+  static SCENES = [
+    { img: 'assets/textures/story/scene-1.png',
+      text: '在云北平原的深处，有一个被群山环绕的小山谷。小姑娘从小就跟着奶奶住在这里，听着山风与鸟鸣长大。' },
+    { img: 'assets/textures/story/scene-2.png',
+      text: '她最喜欢的事，就是背上小竹篓，跟着奶奶走进山林，采各种各样的蘑菇。' },
+    { img: 'assets/textures/story/scene-3.png',
+      text: '如今小姑娘已经十岁了。奶奶的年纪越来越大，身体也大不如前。' },
+    { img: 'assets/textures/story/scene-4.png',
+      text: '有一天，奶奶在田里倒下了。听村里的老人说，山顶那传说中的七彩蘑菇，能治好奶奶的病。' },
+    { img: 'assets/textures/story/scene-5.png',
+      text: '为了实现奶奶采遍山里所有蘑菇的心愿，也为了找回那朵七彩蘑菇，小姑娘背起竹篓，踏上了旅程。' },
+  ];
+
+  show({ onFinish }) {
+    this._onFinish = onFinish;
+    this._idx = 0;
+    this._render();
+    this.el.style.display = 'flex';
+  }
+  hide() { this.el.style.display = 'none'; }
+
+  _render() {
+    const s = StoryScreen.SCENES[this._idx];
+    // 图片：有素材就显示，没素材（占位阶段）保持文字提示
+    if (s.img) {
+      this.imgEl.innerHTML = `<img src="${s.img}" alt="scene ${this._idx + 1}" onerror="this.style.display='none'; this.parentNode.textContent='🖼️ 场景图加载中…'">`;
+    }
+    this.textEl.textContent = s.text;
+    this.progressEl.textContent = `第 ${this._idx + 1} / ${StoryScreen.SCENES.length} 幕`;
+    const isLast = this._idx === StoryScreen.SCENES.length - 1;
+    this.nextBtn.textContent = isLast ? '🚀 开始探险' : '下一幕 →';
+  }
+
+  _next() {
+    if (this._idx < StoryScreen.SCENES.length - 1) {
+      this._idx++;
+      this._render();
+    } else {
+      this._finish();
+    }
+  }
+  _finish() {
+    this.hide();
+    if (this._onFinish) this._onFinish();
+  }
+}
