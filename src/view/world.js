@@ -1,6 +1,6 @@
 // world.js —— 搭建当前关卡的环境：地形、河流、小木屋、松树、蘑菇、金币、落石区、卷轴
 import * as THREE from 'three';
-import { getLevel, MUSHROOM_TYPES, SCROLL_TYPES } from './content.js';
+import { getLevel, MUSHROOM_TYPES, SCROLL_TYPES } from '../content/index.js';
 
 // 低多边形风格的通用材质
 function mat(color, rough = 0.9) {

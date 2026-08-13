@@ -1,0 +1,67 @@
+// V0 内容校验：检查内容数据层的 schema、ID 引用、数值范围、坐标合法性。
+// 用法：node tools/validate-content.mjs
+import { MUSHROOM_TYPES, SCROLL_TYPES, LEVELS, COOKING_RECIPES } from '../src/content/index.js';
+
+let errors = 0;
+const fail = (msg) => { errors++; console.error('  ✗', msg); };
+const ok = (msg) => console.log('  ✓', msg);
+
+// 1. 蘑菇图鉴：必填字段 + 稀有度 + 数值
+const RARITIES = ['UR', 'SSR', 'SR', 'R', 'N'];
+for (const [id, t] of Object.entries(MUSHROOM_TYPES)) {
+  for (const f of ['name', 'rarity', 'color', 'gold', 'scientificName', 'habitat', 'edibility', 'fact']) {
+    if (t[f] === undefined) fail(`蘑菇 ${id} 缺少字段 ${f}`);
+  }
+  if (!RARITIES.includes(t.rarity)) fail(`蘑菇 ${id} 稀有度非法: ${t.rarity}`);
+  if (t.gold < 0) fail(`蘑菇 ${id} 金币为负: ${t.gold}`);
+}
+ok(`蘑菇图鉴 ${Object.keys(MUSHROOM_TYPES).length} 种字段齐全`);
+
+// 2. 关卡：引用、坐标范围、任务
+for (const [lid, lvl] of Object.entries(LEVELS)) {
+  const b = lvl.bounds;
+  if (!lvl.id || lvl.id !== lid) fail(`${lid} 的 id 与键不一致`);
+  if (!(b > 0)) fail(`${lid} bounds 非法`);
+
+  for (const m of lvl.mushrooms) {
+    if (!MUSHROOM_TYPES[m.type]) fail(`${lid} 蘑菇类型不存在: ${m.type}`);
+    if (Math.hypot(m.x, m.z) > b) fail(`${lid} 蘑菇越界: ${m.type} (${m.x}, ${m.z})`);
+  }
+  for (const rz of (lvl.rockZones || [])) {
+    if (Math.hypot(rz.x, rz.z) > b) fail(`${lid} 落石区越界: (${rz.x}, ${rz.z})`);
+    if (!(rz.damage > 0)) fail(`${lid} 落石伤害非法`);
+  }
+  for (const s of (lvl.scrolls || [])) {
+    if (!SCROLL_TYPES[s.type]) fail(`${lid} 卷轴类型不存在: ${s.type}`);
+  }
+  // 出生点/小木屋是圆形地图边缘的地标（略超 bounds 是设计意图：
+  // 玩家移动边界是 bounds-2，进木屋触发距离 6.5，故允许 bounds+8 内的地标）
+  if (Math.hypot(lvl.playerStart.x, lvl.playerStart.z) > b + 8) fail(`${lid} 出生点太远`);
+  if (Math.hypot(lvl.cabin.x, lvl.cabin.z) > b + 8) fail(`${lid} 小木屋太远`);
+
+  const m = lvl.mission;
+  if (m.kind === 'collect-any') {
+    if (!(m.count > 0)) fail(`${lid} collect-any 数量非法`);
+  } else if (m.kind === 'collect-each') {
+    if (!m.types || m.types.length === 0) fail(`${lid} collect-each 缺 types`);
+    for (const t of (m.types || [])) if (!MUSHROOM_TYPES[t]) fail(`${lid} mission 类型不存在: ${t}`);
+  } else {
+    fail(`${lid} mission.kind 非法: ${m.kind}`);
+  }
+
+  for (const t of (lvl.discoverable || [])) if (!MUSHROOM_TYPES[t]) fail(`${lid} discoverable 类型不存在: ${t}`);
+  ok(`关卡 ${lid}（${lvl.name}）校验通过`);
+}
+
+// 3. 烹饪配方：原料引用、数值
+for (const r of COOKING_RECIPES) {
+  if (!r.id) fail(`存在无 id 的配方`);
+  for (const id of Object.keys(r.need)) {
+    if (!MUSHROOM_TYPES[id]) fail(`配方「${r.name}」原料不存在: ${id}`);
+  }
+  if (!(r.hp > 0)) fail(`配方「${r.name}」回复量非法: ${r.hp}`);
+}
+ok(`烹饪配方 ${COOKING_RECIPES.length} 个引用合法`);
+
+console.log(errors === 0 ? '\n✅ V0 内容校验全部通过' : `\n❌ V0 校验发现 ${errors} 个问题`);
+process.exit(errors === 0 ? 0 : 1);

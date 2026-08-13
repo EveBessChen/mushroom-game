@@ -1,15 +1,25 @@
-// main.js —— 游戏入口：初始化、关卡管理、玩法逻辑、背包、中台
+// main.js —— 游戏入口（应用编排层）
+// 职责：初始化 Three.js、组合各层、调度命令、管理关卡生命周期与游戏循环。
+// 玩法「决定结果」的规则在 core/，数据在 content/，画面在 view/，输入在 platform/。
 import * as THREE from 'three';
 import {
   LEVELS, getLevel, setLevel, getLevelId,
   MUSHROOM_TYPES, SCROLL_TYPES,
-} from './content.js';
-import { buildWorld } from './world.js';
-import { createPlayer } from './player.js';
-import { FollowCamera } from './camera.js';
-import { Input } from './input.js';
-import { GameMap } from './minimap.js';
-import { UI } from './ui.js';
+} from './content/index.js';
+import { buildWorld } from './view/world.js';
+import { createPlayer } from './view/player.js';
+import { FollowCamera } from './view/camera.js';
+import { Input } from './platform/input.js';
+import { GameMap } from './view/minimap.js';
+import { UI } from './view/ui.js';
+import {
+  BP_CAP, STORAGE_CAP, MAX_HP,
+  createInventory, createLevelState, resetLevelState,
+} from './core/state.js';
+import {
+  missionProgress, isMissionComplete, applyDamage,
+  canCook, applyCookCost, moveBetweenZones, COOKING_RECIPES,
+} from './core/rules.js';
 
 const canvas = document.getElementById('game');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -25,37 +35,16 @@ camera.position.set(0, 12, 20);
 const input = new Input(canvas);
 const ui = new UI();
 
-// 库存（跨关卡持久）
-const inv = {
-  backpack: [],   // 最多 4 格
-  storage: [],    // 最多 10 格
-  scrolls: [],    // 烹饪/炼金卷轴
-  discovered: [], // 已发现的蘑菇类型（图鉴用）
-  gold: 0,        // 金币（跨关卡）
-  // 蘑菇图鉴里所有类型（用于图鉴面板）
-  allMushroomTypes: Object.entries(MUSHROOM_TYPES).map(([id, t]) => ({ id, ...t })),
-};
-
-const BP_CAP = 4;
-const STORAGE_CAP = 10;
-
-// 关卡内状态（每次重置）
-const game = {
-  hp: 3,
-  collectedThisLevel: 0, // 本关采到多少蘑菇（不计背包丢弃的）
-  collectedByType: {},   // 本关按种类统计（用于 L2 mission）
-  won: false,
-  over: false,
-  cabinOpen: false,
-  missionComplete: false,
-};
+// 权威状态（来自 core/state.js）
+const inv = createInventory();   // 跨关卡持久库存
+const game = createLevelState(); // 关卡内状态
 
 let world = null;
 let player = null;
 let followCam = null;
 let map = null;
 
-// 落石独立状态机（每关多个）
+// 落石独立状态机（每关多个；强依赖 Three.js 表现对象，留在编排层）
 const rocks = [];
 
 async function loadLevel(levelId) {
@@ -80,7 +69,6 @@ async function loadLevel(levelId) {
     player = await createPlayer(scene);
   } else {
     player.respawnToStart();
-    // 重新定位玩家到新关卡起点
   }
 
   // 相机与地图
@@ -88,14 +76,8 @@ async function loadLevel(levelId) {
   if (!map) map = new GameMap(document.getElementById('minimap'), document.getElementById('bigmap'), world);
   else { map.world = world; map.updateBounds(); }
 
-  // 重置本关状态
-  game.hp = 3;
-  game.collectedThisLevel = 0;
-  game.collectedByType = {};
-  game.won = false;
-  game.over = false;
-  game.cabinOpen = false;
-  game.missionComplete = false;
+  // 重置本关状态（背篓/仓库/金币/图鉴跨关保留，不在 resetLevelState 里动）
+  resetLevelState(game);
   rocks.length = 0;
   for (let i = 0; i < world.rockZones.length; i++) {
     rocks.push({ index: i, phase: 'idle', t: Math.random() * 3 });
@@ -114,20 +96,13 @@ async function loadLevel(levelId) {
 // 任务 UI 刷新
 function refreshMissionUI() {
   const lvl = getLevel();
-  const m = lvl.mission;
-  if (m.kind === 'collect-any') {
-    ui.setMission(m.label, game.collectedThisLevel, m.count, game.missionComplete);
-  } else if (m.kind === 'collect-each') {
-    const got = m.types.filter(t => game.collectedByType[t] > 0).length;
-    ui.setMission(m.label, got, m.types.length, game.missionComplete);
-  }
+  const p = missionProgress(lvl.mission, game.collectedThisLevel, game.collectedByType);
+  ui.setMission(lvl.mission.label, p.current, p.total, game.missionComplete);
 }
 
 // 判断任务是否完成
 function checkMission() {
-  const m = getLevel().mission;
-  if (m.kind === 'collect-any') game.missionComplete = game.collectedThisLevel >= m.count;
-  else if (m.kind === 'collect-each') game.missionComplete = m.types.every(t => game.collectedByType[t] > 0);
+  game.missionComplete = isMissionComplete(getLevel().mission, game.collectedThisLevel, game.collectedByType);
 }
 
 // 背包渲染
@@ -145,7 +120,7 @@ function onDragOutFromBar(slotIdx) {
   }, () => destroyFromBackpack(slotIdx));
 }
 
-// 销毁背篓里的 1 个（背包或仓库）
+// 销毁背篓里的 1 个
 function destroyFromBackpack(slotIdx) {
   const it = inv.backpack[slotIdx];
   if (!it) return;
@@ -279,61 +254,25 @@ function departToNext() {
   }, 1200);
 }
 
-// 仓库与背篓互相拖动
+// 仓库与背篓互相拖动（规则在 core/rules.js）
 function onStorageMove(fromZone, fromIdx, toZone) {
-  const from = fromZone === 'bp' ? inv.backpack : inv.storage;
-  const to = toZone === 'bp' ? inv.backpack : inv.storage;
-  const toCap = toZone === 'bp' ? BP_CAP : STORAGE_CAP;
-  const it = from[fromIdx];
-  if (!it) return;
-  // 同类型叠加优先
-  const stackSlot = to.find(s => s && s.id === it.id);
-  if (stackSlot) {
-    stackSlot.count += it.count;
-  } else {
-    const empty = to.find(s => !s);
-    if (!empty) {
-      ui.hint('目标格子满了', 1200);
-      return;
-    }
-    const idx = to.indexOf(empty);
-    to[idx] = { ...it };
+  const res = moveBetweenZones(inv.backpack, inv.storage, fromZone, fromIdx, toZone);
+  if (!res.ok) {
+    if (res.reason === 'full') ui.hint('目标格子满了', 1200);
+    return;
   }
-  // 清空来源
-  from.splice(fromIdx, 1);
-  openCabinHub(); // 重新渲染（hack：直接重开以刷新）
+  openCabinHub(); // 重新渲染
 }
 
-// 烹饪
+// 烹饪（规则在 core/rules.js，配方在 content/recipes.js）
 function onCook(recipeIdx) {
-  const recipes = [
-    { need: { jianshouqing: 2 }, hp: 0.5, gold: 15 },
-    { need: { naijiangjun: 2 }, hp: 1, gold: 12 },
-    { need: { niuganjun: 1, jiyoujun: 1 }, hp: 1.5, gold: 25 },
-    { need: { jianshouqing: 1, jiyoujun: 1, niuganjun: 1, qingtoujun: 1, naijiangjun: 1 }, hp: 3, gold: 50 },
-  ];
-  const r = recipes[recipeIdx];
-  // 检查材料
-  for (const [id, cnt] of Object.entries(r.need)) {
-    const slot = inv.backpack.find(s => s && s.id === id);
-    if (!slot || slot.count < cnt) {
-      ui.hint('材料不够', 1200);
-      return;
-    }
+  const r = COOKING_RECIPES[recipeIdx];
+  if (!canCook(inv.backpack, r)) {
+    ui.hint('材料不够', 1200);
+    return;
   }
-  // 扣除材料
-  for (const [id, cnt] of Object.entries(r.need)) {
-    for (let i = 0; i < inv.backpack.length; i++) {
-      const s = inv.backpack[i];
-      if (s && s.id === id) {
-        s.count -= cnt;
-        if (s.count <= 0) inv.backpack.splice(i, 1);
-        break;
-      }
-    }
-  }
-  // 恢复 HP（最多 3）
-  game.hp = Math.min(3, game.hp + r.hp);
+  applyCookCost(inv.backpack, r);
+  game.hp = Math.min(MAX_HP, game.hp + r.hp);
   inv.gold += r.gold;
   ui.setHearts(game.hp);
   ui.setGold(inv.gold);
@@ -341,7 +280,7 @@ function onCook(recipeIdx) {
   openCabinHub(); // 刷新
 }
 
-// 落石更新（多落石）
+// 落石更新（多落石；状态机依赖 Three.js 表现对象，留在编排层）
 function updateRocks(dt) {
   const p = player.group.position;
   for (const rz of world.rockZones) {
@@ -376,7 +315,7 @@ function updateRocks(dt) {
 
 function damage(n) {
   if (game.won || game.over || game.cabinOpen) return;
-  game.hp = Math.max(0, game.hp - n);
+  game.hp = applyDamage(game.hp, n);
   ui.setHearts(game.hp);
   if (game.hp <= 0) {
     game.over = true;
@@ -389,7 +328,7 @@ function damage(n) {
 
 function respawn() {
   player.respawnToStart();
-  game.hp = 3;
+  game.hp = MAX_HP;
   game.over = false;
   ui.setHearts(game.hp);
   ui.hideBanner();
@@ -466,12 +405,7 @@ function resetLevel() {
   // 重置当前关：玩家回到起点、HP=3、蘑菇/金币/卷轴/落石全部复位
   // 背篓、仓库、金币、图鉴、卷轴不动
   player.respawnToStart();
-  game.hp = 3;
-  game.collectedThisLevel = 0;
-  game.collectedByType = {};
-  game.won = false;
-  game.over = false;
-  game.missionComplete = false;
+  resetLevelState(game);
   for (const m of world.mushrooms) { m.userData.collected = false; m.visible = true; }
   for (const g of world.golds) { g.userData.collected = false; g.visible = true; }
   if (world.scrolls) for (const s of world.scrolls) { s.userData.collected = false; s.visible = true; }

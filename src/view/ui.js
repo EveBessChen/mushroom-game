@@ -1,5 +1,6 @@
 // ui.js —— 屏幕上的所有 HUD 与弹窗
 // 包含：血量/蘑菇/金币、顶部任务条、背包条、销毁确认、小木屋中台（仓库/烹饪/炼金/图鉴）
+import { COOKING_RECIPES } from '../content/index.js';
 
 export class UI {
   constructor() {
@@ -225,14 +226,9 @@ export class UI {
       `;
       return;
     }
-    // 列出当前背包里能做的菜
+    // 列出当前背包里能做的菜（配方统一来自 content/recipes.js）
     const bp = ctx.bp;
-    const recipes = [
-      { name: '见手青煎蛋', need: { jianshouqing: 2 }, hp: 0.5, gold: 15, icon: '🍳' },
-      { name: '奶浆菌炖汤', need: { naijiangjun: 2 }, hp: 1, gold: 12, icon: '🍲' },
-      { name: '牛肝菌炒肉', need: { niuganjun: 1, jiyoujun: 1 }, hp: 1.5, gold: 25, icon: '🥘' },
-      { name: '百菌大补汤', need: { jianshouqing: 1, jiyoujun: 1, niuganjun: 1, qingtoujun: 1, naijiangjun: 1 }, hp: 3, gold: 50, icon: '🍛' },
-    ];
+    const recipes = COOKING_RECIPES;
     const cards = recipes.map((r, i) => {
       const ok = Object.entries(r.need).every(([k, v]) => (bp.find(x => x && x.id === k)?.count || 0) >= v);
       const bpTypes = Object.keys(r.need);

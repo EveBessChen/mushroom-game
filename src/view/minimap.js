@@ -1,6 +1,6 @@
 // minimap.js —— 角落小地图 + 按 M 打开的缩略总览地图
 // 显示：小女孩位置、小木屋位置、河流、蘑菇、金币、落石区、卷轴
-import { getLevel, MUSHROOM_TYPES } from './content.js';
+import { getLevel, MUSHROOM_TYPES } from '../content/index.js';
 
 export class GameMap {
   constructor(smallCanvas, bigCanvas, world) {

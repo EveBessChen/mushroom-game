@@ -1,0 +1,98 @@
+// V1 无头测试：验证 core/rules.js 的纯函数规则（不需要浏览器、不需要画面）。
+// 用法：node tools/test-core.mjs
+import assert from 'node:assert';
+import {
+  movePlayer, missionProgress, isMissionComplete, applyDamage,
+  canCook, applyCookCost, moveBetweenZones,
+} from '../src/core/rules.js';
+
+let passed = 0, failed = 0;
+function test(name, fn) {
+  try { fn(); passed++; console.log('  ✓', name); }
+  catch (e) { failed++; console.error('  ✗', name, '\n     ', e.message); }
+}
+
+// ---- 移动规则 ----
+test('movePlayer 前进', () => {
+  const r = movePlayer({ x: 0, z: 0 }, Math.PI, { x: 0, y: 1 }, 0, 0.1, 38, []);
+  assert.ok(r.z > 0, '应朝 +z 前进');
+  assert.ok(r.moving);
+});
+
+test('movePlayer 无输入时不动', () => {
+  const r = movePlayer({ x: 5, z: 5 }, Math.PI, { x: 0, y: 0 }, 0, 0.1, 38, []);
+  assert.equal(r.x, 5);
+  assert.equal(r.z, 5);
+  assert.ok(!r.moving);
+});
+
+test('movePlayer 边界限制', () => {
+  const bounds = 38;
+  const r = movePlayer({ x: bounds - 2, z: 0 }, Math.PI, { x: 1, y: 0 }, 0, 1.0, bounds, []);
+  assert.ok(Math.hypot(r.x, r.z) <= bounds - 2 + 0.001, `不能超出边界（实际 ${Math.hypot(r.x, r.z)}）`);
+});
+
+test('movePlayer 碰撞推挤', () => {
+  const colliders = [{ x: 0, z: 1, r: 0.9 }];
+  const r = movePlayer({ x: 0, z: 0 }, Math.PI, { x: 0, y: 1 }, 0, 0.1, 38, colliders);
+  const d = Math.hypot(r.x - 0, r.z - 1);
+  assert.ok(d >= 1.49, `碰撞后距离应 >= 1.5（实际 ${d}）`);
+});
+
+// ---- 任务规则 ----
+test('mission collect-any 完成', () => {
+  const m = { kind: 'collect-any', count: 10 };
+  assert.ok(isMissionComplete(m, 10, {}));
+  assert.ok(!isMissionComplete(m, 9, {}));
+});
+
+test('mission collect-each 完成', () => {
+  const m = { kind: 'collect-each', types: ['a', 'b', 'c'] };
+  assert.ok(isMissionComplete(m, 0, { a: 1, b: 1, c: 1 }));
+  assert.ok(!isMissionComplete(m, 0, { a: 1, b: 1 }));
+});
+
+test('missionProgress 进度数', () => {
+  const p = missionProgress({ kind: 'collect-any', count: 10 }, 4, {});
+  assert.deepEqual({ current: p.current, total: p.total }, { current: 4, total: 10 });
+});
+
+// ---- 受伤 ----
+test('applyDamage 不低于 0', () => {
+  assert.equal(applyDamage(1, 2), 0);
+  assert.equal(applyDamage(3, 1), 2);
+});
+
+// ---- 烹饪 ----
+test('canCook 检查材料', () => {
+  const recipe = { need: { jianshouqing: 2 } };
+  assert.ok(canCook([{ id: 'jianshouqing', count: 2 }], recipe));
+  assert.ok(!canCook([{ id: 'jianshouqing', count: 1 }], recipe));
+  assert.ok(!canCook([], recipe));
+});
+
+test('applyCookCost 扣除材料', () => {
+  const bp = [{ id: 'jianshouqing', count: 2 }, { id: 'jiyoujun', count: 5 }];
+  applyCookCost(bp, { need: { jianshouqing: 2 } });
+  assert.equal(bp.length, 1, '扣除后应只剩鸡油菌');
+  assert.equal(bp[0].id, 'jiyoujun');
+});
+
+// ---- 背包移动 ----
+test('moveBetweenZones 同类型叠加', () => {
+  const backpack = [{ id: 'a', name: 'A', count: 2 }];
+  const storage = [{ id: 'a', name: 'A', count: 3 }];
+  const r = moveBetweenZones(backpack, storage, 'bp', 0, 'storage');
+  assert.ok(r.ok);
+  assert.equal(storage[0].count, 5);
+  assert.equal(backpack.length, 0);
+});
+
+test('moveBetweenZones 空来源', () => {
+  const r = moveBetweenZones([], [], 'bp', 0, 'storage');
+  assert.ok(!r.ok);
+  assert.equal(r.reason, 'empty');
+});
+
+console.log(`\n${failed === 0 ? '✅' : '❌'} V1 测试：${passed} 通过，${failed} 失败`);
+process.exit(failed === 0 ? 0 : 1);

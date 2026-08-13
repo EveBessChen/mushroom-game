@@ -76,52 +76,34 @@
 
 ```
 采蘑菇的小姑娘/
-├── index.html              # 入口页面
+├── index.html              # 入口页面 + 全部 UI 的 HTML/CSS
 ├── src/
-│   ├── main.js             # 应用入口：初始化 Three.js、加载关卡、启动循环
-│   ├── core/               # 玩法内核（Domain）
-│   │   ├── rules.js        # 胜负/完成条件、碰撞规则、得分规则
-│   │   ├── state.js        # 权威游戏状态（位置、血量、背包、金币、图鉴）
-│   │   └── commands.js     # 玩家命令：Move、Collect、UseItem、Cook、Craft
-│   ├── modules/            # 功能模块（对应 docs/modules/ 的 9 个模块）
-│   │   ├── world.js        # 01 世界观：章节进度、剧情状态
-│   │   ├── exploration.js  # 02 探索：地图生成、移动、收集点
-│   │   ├── character.js    # 03 角色：血量、状态效果、移动
-│   │   ├── collection.js   # 04 收集：采集逻辑、图鉴解锁
-│   │   ├── inventory.js    # 05 背包：物品管理、快捷栏、合成
-│   │   ├── cooking.js      # 06 烹饪合成：配方、烹饪、合成升级（同一系统）
-│   │   ├── alchemy.js      # 07 炼金与对战：防护/攻击道具、对战功能
-│   │   ├── npc.js          # 08 NPC：对话、任务、事件
-│   │   └── environment.js  # 09 环境：天气、危险区域
-│   ├── content/            # 内容数据（Content）
-│   │   ├── levels/         # 关卡配置 JSON
-│   │   │   ├── level-01.json  # 第 1 关：山脚松林
-│   │   │   └── level-02.json  # 第 2 关：山腰林地
-│   │   ├── mushrooms.json  # 蘑菇图鉴定义（含真实知识）
-│   │   ├── recipes.json    # 烹饪配方
-│   │   ├── potions.json    # 炼金配方
-│   │   ├── npcs.json       # NPC 对话与位置
-│   │   └── events.json     # 随机事件定义
+│   ├── main.js             # 应用编排：初始化、关卡生命周期、游戏循环、命令调度
+│   ├── core/               # 玩法内核（Domain，纯逻辑可无头测试）
+│   │   ├── state.js        # 权威状态：库存 + 关卡状态 + 常量
+│   │   └── rules.js        # 规则纯函数：移动/任务/受伤/烹饪/背包移动
+│   ├── content/            # 内容数据（Content，纯数据）
+│   │   ├── index.js        # 统一出口
+│   │   ├── mushrooms.js    # 蘑菇图鉴（含真实科普）
+│   │   ├── levels.js       # 关卡配置（地形/蘑菇/金币/任务/卷轴）
+│   │   ├── recipes.js      # 烹饪配方
+│   │   └── items.js        # 道具（卷轴）
 │   ├── view/               # 表现层（Presentation）
-│   │   ├── scene.js        # Three.js 场景、灯光、相机管理
-│   │   ├── player-view.js  # 玩家角色模型、动画
-│   │   ├── world-view.js   # 地形、障碍物、蘑菇渲染
-│   │   ├── ui-view.js      # HUD、图鉴面板、背包、烹饪界面
-│   │   ├── minimap.js      # 小地图渲染
-│   │   └── effects.js      # 粒子、特效、环境事件（落石、雷云）
+│   │   ├── world.js        # 场景搭建：地形/河流/木屋/树/蘑菇/金币/卷轴/落石
+│   │   ├── player.js       # 玩家模型加载 + 表现（移动规则在 core/rules.js）
+│   │   ├── camera.js       # 第三人称跟随相机
+│   │   ├── minimap.js      # 小地图 + 总览地图
+│   │   └── ui.js           # HUD、背包、中台、图鉴、弹窗
 │   └── platform/           # 平台适配（Platform）
-│       ├── input.js        # 键盘/触摸输入 → 命令
-│       ├── loader.js       # 资源加载（模型、贴图、JSON）
-│       └── storage.js      # localStorage 存档（预留）
+│       └── input.js        # 键盘/鼠标输入
 ├── assets/                 # 运行时资产
-│   ├── models/             # 3D 模型（gltf/glb）
-│   ├── textures/           # 贴图
-│   └── audio/              # 音效（预留）
+│   ├── models/             # 3D 模型（glb）
+│   └── textures/           # 贴图（UI 素材）
 ├── docs/                   # 设计文档
 │   ├── game-architecture.md    # 本文件
 │   ├── module-index.md         # 模块索引
 │   ├── mushroom-bestiary.md    # 菌菇图鉴设计
-│   └── modules/                # 模块详细设计
+│   └── modules/                # 9 个模块详细设计（01~09）
 │       ├── 01-world-setting.md
 │       ├── 02-exploration.md
 │       ├── 03-character.md
@@ -131,9 +113,15 @@
 │       ├── 07-alchemy.md
 │       ├── 08-npc-events.md
 │       └── 09-environment.md
-└── tools/                  # 内容校验工具（E1）
-    └── validate-content.js # 校验 JSON 内容格式、ID 引用、数值范围
+└── tools/                  # 验证与校验工具
+    ├── validate-content.mjs  # V0 内容校验（schema/引用/范围）
+    ├── test-core.mjs         # V1 无头测试（core 纯函数）
+    ├── verify-v2.js          # V2 运行验证（Playwright 截图）
+    └── debug-game.js         # 调试（抓 console/网络错误）
 ```
+
+> **9 个模块文档（docs/modules/01~09）是设计视角，代码按「分层视角」组织。**
+> 两者通过 module-index.md 对应：比如想改烹饪，先查模块 06 的设计，再落到 `content/recipes.js`（配方数据）+ `core/rules.js`（烹饪规则）+ `view/ui.js`（烹饪界面）。
 
 ---
 
@@ -141,40 +129,39 @@
 
 | 层 | 职责 | 允许依赖 | 禁止放入 |
 |---|---|---|---|
-| 玩法内核 (core) | 决定游戏结果：移动是否合法、是否采到蘑菇、是否获胜 | 只依赖 content 的静态数据 | Three.js、DOM、输入设备、画面渲染 |
-| 功能模块 (modules) | 各系统的具体逻辑（血量、背包、烹饪等）| core 和 content | 直接操作 DOM 或 Three.js |
-| 内容 (content) | 关卡、蘑菇、配方、NPC 的纯数据定义 | 无（纯数据） | 运行时逻辑、帧循环 |
-| 表现 (view) | 读取内核状态快照，渲染画面、播放动画和特效 | core.state（只读快照）| 修改玩法状态 |
-| 平台 (platform) | 输入捕获、资源加载、存档读写、时钟 | 向上层提供适配接口 | 玩法规则 |
-| 运行编排 (main.js) | 组合各层、调度命令、管理生命周期 | 所有层 | 具体规则计算 |
+| 玩法内核 (core) | 决定游戏结果：移动、任务完成、受伤扣血、烹饪消耗、背包移动的规则 + 权威状态 | 只依赖 content 的静态数据 | Three.js、DOM、输入设备、画面渲染 |
+| 内容 (content) | 关卡、蘑菇、配方、道具的纯数据定义 | 无（纯数据） | 运行时逻辑、帧循环 |
+| 表现 (view) | 渲染画面、UI、动画、特效，读取内核状态与纯函数结果 | content、core 的纯函数结果 | 修改玩法状态、决定胜负 |
+| 平台 (platform) | 输入捕获（键盘/鼠标） | 无 | 玩法规则 |
+| 运行编排 (main.js) | 组合各层、调度命令、管理关卡生命周期与游戏循环 | 所有层 | 具体规则计算（规则在 core） |
+
+> 原「功能模块 (modules)」层已并入 core/content/view：9 个模块是设计文档视角，其逻辑在代码里落到「内核规则 + 内容数据 + 表现界面」三处，不再单独建 modules 目录。
 
 ---
 
 ## 5. 数据流
 
 ```
-玩家输入（键盘/触摸）
+玩家输入（键盘/鼠标）
     ↓
-platform/input.js 捕获 → 转成语义命令（Move/Collect/Use/Cook/Craft）
+platform/input.js 捕获键盘状态、鼠标拖动
     ↓
-core/commands.js 接收命令 → 校验合法性
+main.js 游戏循环里调度：调用 core/rules.js 的纯函数
     ↓
-core/rules.js 执行规则 → 更新 core/state.js（权威状态）
+core/rules.js 纯函数计算 → 返回新值（位置/朝向/血量/任务进度）
     ↓
-modules/* 处理各自系统逻辑（血量、背包、图鉴等）
+core/state.js 权威状态被更新（game / inv 对象）
     ↓
-生成语义事件（如 "mushroom-collected", "level-completed", "health-changed"）
-    ↓
-view/* 读取状态快照 + 监听事件 → 更新画面、动画、UI
+view/* 读取状态并渲染（world 场景、player 模型、ui 界面、minimap）
     ↓
 玩家看到反馈
 ```
 
 **关键契约**：
-- 只有 `core/rules.js` 能改变权威状态
-- `modules/*` 通过命令和事件与内核交互，不直接改状态
-- `view` 层只能读状态快照，不能直接改状态
-- 所有输入（玩家、NPC、环境）必须经过命令层
+- 只有 `core/rules.js` 的纯函数决定游戏结果
+- `core/state.js` 保存权威状态，表现层只能读、不能改
+- `view` 层只负责渲染，不决定胜负/伤害/任务进度
+- 内容（`content/`）是纯数据，不含运行逻辑
 
 ---
 
@@ -182,16 +169,15 @@ view/* 读取状态快照 + 监听事件 → 更新画面、动画、UI
 
 | 内容 | 归属 | 格式/位置 | 校验 |
 |---|---|---|---|
-| 关卡地形与物体摆放 | 数据 | `content/levels/level-*.json` | schema：坐标范围、ID 存在性 |
-| 蘑菇图鉴定义 | 数据 | `content/mushrooms.json` | ID 唯一、稀有度合法、真实知识字段必填 |
-| 烹饪配方 | 数据 | `content/recipes.json` | 原料 ID 存在、产出合法 |
-| 炼金配方 | 数据 | `content/potions.json` | 同上 |
-| NPC 对话 | 数据 | `content/npcs.json` | ID 唯一、坐标合法 |
-| 随机事件 | 数据 | `content/events.json` | 触发条件合法、奖励存在 |
-| 玩家状态（血量/背包/图鉴）| 状态（代码+内存）| `core/state.js` | 运行时断言 |
-| 3D 角色模型 | 资产 | `assets/models/*.glb` | 文件存在、尺寸合理 |
-| 3D 蘑菇模型 | 资产 | `assets/models/mushroom-*.glb` | 同上 |
-| 地形贴图 | 资产 | `assets/textures/*.png` | 尺寸为 2 的幂次 |
+| 关卡地形与物体摆放 | 数据 | `content/levels.js` | V0：坐标范围、ID 存在性 |
+| 蘑菇图鉴定义 | 数据 | `content/mushrooms.js` | V0：ID 唯一、稀有度合法、科普字段必填 |
+| 烹饪配方 | 数据 | `content/recipes.js` | V0：原料 ID 存在、回复量合法 |
+| 道具（卷轴） | 数据 | `content/items.js` | V0：类型合法 |
+| 玩家状态（血量/背包/图鉴/金币）| 状态（代码+内存）| `core/state.js` | V1：纯函数断言 |
+| 玩法规则（移动/任务/受伤/烹饪/背包）| 代码（纯函数）| `core/rules.js` | V1：无头测试 |
+| 3D 角色模型 | 资产 | `assets/models/girl-with-basket-v2.glb` | 文件存在、加载成功 |
+| 3D 场景模型 | 资产 | `assets/models/forest-scene-big.glb` | 同上（当前场景程序化重建，暂用） |
+| UI 贴图 | 资产 | `assets/textures/*.png` | 文件存在 |
 | 背景音乐/音效 | 资产 | `assets/audio/*`（预留）| — |
 
 ---
@@ -218,11 +204,11 @@ view/* 读取状态快照 + 监听事件 → 更新画面、动画、UI
 ## 8. 创作工具决定
 
 ### 内容形状
-- **关卡**：自由空间 3D 场景 → 用 JSON 描述地形高度图 + 物体列表（位置、旋转、缩放）
-- **蘑菇/配方/NPC**：表格型数据 → JSON 文件
+- **关卡**：自由空间 3D 场景 → 用 JS 数据对象描述地形 + 物体列表（位置、旋转、缩放）
+- **蘑菇/配方/道具**：表格型数据 → JS 数据模块（`content/*.js`）
 
 ### E 级别：E1
-- 手写 JSON + `tools/validate-content.js` 自动校验
+- 手写 JS 数据模块 + `tools/validate-content.mjs` 自动校验
 - 校验项：ID 唯一性、引用存在性、数值范围、坐标合法性
 - **暂不搭建可视化编辑器**（当前只有少量关卡，手写足够）
 - **升级触发条件**：当关卡数量超过 10 个，或频繁调整物体位置时，考虑用 Three.js 做一个简单的场景放置工具
@@ -231,16 +217,14 @@ view/* 读取状态快照 + 监听事件 → 更新画面、动画、UI
 
 ## 9. 错误处理、日志与验证
 
-### V0 内容验证
-- 所有 JSON 文件加载时校验 schema
-- 关卡文件检查：蘑菇 ID 必须在 `mushrooms.json` 中存在
-- 数值检查：价格、数量、坐标必须在合理范围
-- 蘑菇图鉴检查：必须包含 `realKnowledge` 字段（学名、生长环境等）
+### V0 内容验证（`node tools/validate-content.mjs`）
+- 蘑菇图鉴：必填字段（学名/生长环境/可食性/小知识）、稀有度合法、金币非负
+- 关卡：蘑菇/卷轴类型必须存在、坐标在合理范围、任务类型合法
+- 烹饪配方：原料 ID 必须存在、回复量合法
 
-### V1 逻辑验证（无头）
-- `core/rules.js` 中的规则函数可独立测试（传入状态 + 命令 → 断言新状态）
-- 示例测试：玩家移动到蘑菇位置 → 背包增加对应蘑菇
-- 示例测试：血量从 3 滴扣到 2.5 滴 → 下一关继承 2.5 滴
+### V1 逻辑验证（无头，`node tools/test-core.mjs`）
+- `core/rules.js` 的纯函数直接测试：传入状态 → 断言新值
+- 覆盖：移动（前进/边界/碰撞）、任务判定、受伤、烹饪材料检查与扣除、背包移动
 
 ### V2 引擎运行验证
 - 能成功构建并在浏览器打开
@@ -305,3 +289,7 @@ view/* 读取状态快照 + 监听事件 → 更新画面、动画、UI
 - **2026-08-12**：烹饪与合成合并为同一系统（模块 06），理由：合成只是烹饪的"升级"功能，共用灶台、材料与界面，避免重复实现
 - **2026-08-12**：炼金系统扩展为"炼金与对战系统"（模块 07），理由：炼金道具除防护外还能主动对战（驱赶/削弱/消灭怪物），未来自然衍生出对战玩法
 - **2026-08-12**：第 2 关难度收敛，理由：只新增"1 种新蘑菇 + 1 只温和野猪"单一挑战维度，落石保持 1 处、毒蘑菇区推后，避免难度陡增
+- **2026-08-13**：代码按「分层」重构（L1），理由：原 8 个扁平文件职责混杂（main.js 500+ 行混合内核/编排、烹饪配方在 main.js 和 ui.js 各写一份）。现在拆成 `core/`（玩法内核纯函数 + 权威状态）+ `content/`（纯数据）+ `view/`（表现）+ `platform/`（输入），main.js 瘦身为编排层。9 个模块文档保留为设计视角，代码不再单独建 modules 目录
+- **2026-08-13**：烹饪配方统一到 `content/recipes.js`，理由：消除 main.js / ui.js 两处重复定义（改一处忘另一处会出 bug）
+- **2026-08-13**：移动/任务/受伤/烹饪/背包规则抽成 `core/rules.js` 纯函数，理由：让「决定结果」的逻辑与 Three.js 解耦，可用 `tools/test-core.mjs` 无头验证
+- **2026-08-13**：补充 V0 校验（validate-content.mjs）与 V1 无头测试（test-core.mjs），理由：让每次修改有机器可读的验证证据，而不只靠肉眼看截图

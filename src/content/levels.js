@@ -1,80 +1,6 @@
-// content.js —— 关卡数据 + 蘑菇种类 + 蘑菇图鉴科普信息
+// content/levels.js —— 关卡数据（LEVELS 字典 + 当前关卡切换）
+// 内容数据层：关卡的地形、蘑菇摆放、金币、树、落石、任务、卷轴都是纯数据。
 
-// ============ 蘑菇种类 + 真实图鉴信息 ============
-export const MUSHROOM_TYPES = {
-  jianshouqing: {
-    name: '见手青',
-    rarity: 'R',
-    color: 0xc0392b,
-    mapColor: '#e05545',
-    gold: 12,
-    nickname: '小人儿菌',
-    scientificName: '兰茂牛肝菌 / Lanmaoa asiatica',
-    habitat: '云南松林、栎树林；夏秋雨后大量出现。',
-    edibility: '可食，但必须充分煮熟。生食或未煮透会引起神经性中毒，据说会看到小人跳舞，故云南人叫它"小人儿菌"。',
-    fact: '掰开菌肉或切口处，菌肉会迅速变青蓝色，这正是"见手青"名字的由来。',
-  },
-  jiyoujun: {
-    name: '鸡油菌',
-    rarity: 'R',
-    color: 0xf39c12,
-    mapColor: '#f5a623',
-    gold: 10,
-    nickname: '黄菌',
-    scientificName: '鸡油菌 / Cantharellus cibarius',
-    habitat: '松林、针阔混交林；多生于林地落叶层。',
-    edibility: '可食，香气浓郁似杏仁味，是世界著名的食用菌。',
-    fact: '颜色金黄如鸡油，伞盖像小喇叭，是法式料理里常见的食材。',
-  },
-  niuganjun: {
-    name: '牛肝菌',
-    rarity: 'R',
-    color: 0x8b5a2b,
-    mapColor: '#a06535',
-    gold: 10,
-    nickname: '黄赖头',
-    scientificName: '美味牛肝菌 / Boletus edulis',
-    habitat: '云南松、华山松林下；常与松树共生。',
-    edibility: '可食，肉质肥厚。注意区分有毒牛肝菌（菌肉变蓝或菌褶红色）。',
-    fact: '云南人叫它"黄赖头"，因为它常藏在落叶下面，要赖在地上才能找到。',
-  },
-  qingtoujun: {
-    name: '青头菌',
-    rarity: 'R',
-    color: 0x27ae60,
-    mapColor: '#3cc278',
-    gold: 10,
-    nickname: '青冈菌',
-    scientificName: '变绿红菇 / Russula virescens',
-    habitat: '云南松林、青冈栎林；夏秋雨后。',
-    edibility: '可食，味道鲜美，是云南人最常吃的菌之一。',
-    fact: '菌盖有独特的绿色龟裂纹，像裂开的瓷釉，所以又叫"绿头菌"。',
-  },
-  naijiangjun: {
-    name: '奶浆菌',
-    rarity: 'N',
-    color: 0xecf0f1,
-    mapColor: '#f2f2f2',
-    gold: 6,
-    nickname: '谷熟菌',
-    scientificName: '多汁乳菇 / Lactarius volemus',
-    habitat: '松林、栎树林；常成群出现。',
-    edibility: '可食，肉质细嫩。掰开会流出白色乳汁（"奶浆"），受伤后慢慢变棕。',
-    fact: '云南民间叫它"谷熟菌"，因为它常在稻谷成熟时节大量出现。',
-  },
-};
-
-// ============ 道具 ============
-export const SCROLL_TYPES = {
-  cooking: {
-    name: '烹饪卷轴',
-    icon: '📜',
-    color: '#fff2c5',
-    description: '奶奶留下的烹饪秘诀。获得后就能在小木屋的灶台上烹饪蘑菇，回复体力。',
-  },
-};
-
-// ============ 关卡数据 ============
 export const LEVELS = {
   'level-01': {
     id: 'level-01',
@@ -213,10 +139,9 @@ export const LEVELS = {
       [-14, -2, 1.4], [-18, 2, 1.3], [12, 2, 1.4], [30, 4, 1.4],
       [-26, 6, 1.3], [22, -6, 1.4], [-12, 12, 1.4], [16, 10, 1.4],
     ],
-    // 关卡任务：采 5 种蘑菇各 1 朵（"5 个特定蘑菇" = 每种至少 1 朵）
+    // 关卡任务：采 5 种蘑菇各 1 朵
     mission: {
       kind: 'collect-each',
-      // 每种蘑菇至少 1 朵
       types: ['jianshouqing', 'jiyoujun', 'niuganjun', 'qingtoujun', 'naijiangjun'],
       label: '5 种蘑菇各采 1 朵',
     },
