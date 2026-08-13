@@ -120,32 +120,52 @@ export class UI {
     noBtn.addEventListener('click', noHandler);
   }
 
-  // ====== 小木屋中台 ======
+  // ====== 小木屋中台（4a：4 个 hotspot 点击进入系统面板，返回回到木屋场景） ======
   showCabinHub(open, ctx, callbacks) {
     const hub = document.getElementById('cabin-hub');
     if (!hub) return;
     if (!open) { hub.style.display = 'none'; return; }
     hub.style.display = 'flex';
 
-    // 渲染当前 tab
-    const content = document.getElementById('cabin-content');
-    const tabs = hub.querySelectorAll('.cabin-tab[data-tab]');
-    let currentTab = 'storage';
-    const render = (tabId) => {
-      currentTab = tabId;
-      tabs.forEach(t => t.classList.toggle('active', t.dataset.tab === tabId));
-      content.innerHTML = '';
-      if (tabId === 'storage') this._renderStorage(content, ctx, callbacks);
-      else if (tabId === 'cooking') this._renderCooking(content, ctx, callbacks);
-      else if (tabId === 'alchemy') this._renderAlchemy(content, ctx, callbacks);
-      else if (tabId === 'bestiary') this._renderBestiary(content, ctx, callbacks);
+    const sceneView = document.getElementById('cabin-scene');
+    const panelView = document.getElementById('cabin-panel');
+    const panelContent = document.getElementById('cabin-panel-content');
+
+    // 离开按钮
+    hub.querySelector('#cabin-leave').onclick = () => {
+      hub.style.display = 'none';
+      callbacks.onLeave && callbacks.onLeave();
     };
-    tabs.forEach(t => t.addEventListener('click', () => render(t.dataset.tab)));
-    hub.querySelector('#cabin-leave').onclick = () => callbacks.onLeave && callbacks.onLeave();
-    hub.querySelector('#cabin-depart').onclick = () => callbacks.onDepart && callbacks.onDepart();
-    render('storage');
-    // 出发按钮状态
+    // 出发按钮
+    const departBtn = hub.querySelector('#cabin-depart');
     this._updateDepartButton(ctx.missionComplete);
+    departBtn.onclick = () => {
+      hub.style.display = 'none';
+      callbacks.onDepart && callbacks.onDepart();
+    };
+
+    // 4 个 hotspot 点击进入对应系统（复用现有 _renderStorage / _renderCooking / _renderAlchemy / _renderBestiary）
+    hub.querySelectorAll('.cabin-hotspot').forEach((hs) => {
+      hs.onclick = () => {
+        panelContent.innerHTML = '';
+        const zone = hs.dataset.zone;
+        if (zone === 'storage') this._renderStorage(panelContent, ctx, callbacks);
+        else if (zone === 'cooking') this._renderCooking(panelContent, ctx, callbacks);
+        else if (zone === 'alchemy') this._renderAlchemy(panelContent, ctx, callbacks);
+        else if (zone === 'bestiary') this._renderBestiary(panelContent, ctx, callbacks);
+        sceneView.style.display = 'none';
+        panelView.style.display = 'flex';
+      };
+    });
+    // 返回按钮：回到木屋场景
+    hub.querySelector('#cabin-back').onclick = () => {
+      panelView.style.display = 'none';
+      sceneView.style.display = 'block';
+    };
+
+    // 默认显示木屋场景
+    sceneView.style.display = 'block';
+    panelView.style.display = 'none';
   }
 
   _updateDepartButton(missionComplete) {

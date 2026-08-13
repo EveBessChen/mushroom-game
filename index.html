@@ -111,18 +111,54 @@
     .bp-slot .bp-count { position: absolute; top: 2px; right: 6px; font-size: 11px; font-weight: 700; color: #5b3a1e; background: #fff; padding: 0 5px; border-radius: 8px; }
     .bp-slot .bp-name { font-size: 11px; color: #5b3a1e; margin-top: 3px; max-width: 60px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-    /* 小木屋中台 */
-    #cabin-hub { position: fixed; inset: 0; background: rgba(20,30,20,.65); display: none; align-items: center; justify-content: center; z-index: 50; }
-    #cabin-hub-box { background: #fff7e3; border-radius: 20px; padding: 22px; width: min(960px, 95vw); max-height: 90vh; box-shadow: 0 10px 40px rgba(0,0,0,.3); display: flex; flex-direction: column; }
-    #cabin-tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
-    .cabin-tab { padding: 10px 18px; border-radius: 999px; border: none; background: #f6e9c8; cursor: pointer; font-size: 14px; font-weight: 600; color: #5b3a1e; }
-    .cabin-tab.active { background: #5b3a1e; color: #fff; }
-    #cabin-leave { margin-left: auto; background: #e9caca; color: #a13c3c; }
-    #cabin-content { flex: 1; overflow-y: auto; padding: 6px; min-height: 360px; }
-    #cabin-bottom { margin-top: 14px; padding-top: 14px; border-top: 1px dashed #d6c08a; display: flex; gap: 10px; align-items: center; justify-content: space-between; }
-    #cabin-depart { padding: 12px 24px; border-radius: 999px; border: none; background: #d6d6d6; color: #777; font-size: 15px; font-weight: 700; cursor: not-allowed; }
-    #cabin-depart.ready { background: linear-gradient(180deg, #ffd54a, #f5a623); color: #5b3a1e; cursor: pointer; box-shadow: 0 4px 12px rgba(245,166,35,.4); }
-    #cabin-depart:disabled { background: #d6d6d6; color: #777; cursor: not-allowed; }
+    /* 小木屋中台（4a 阶段：木屋场景背景图占位，等 ImageGen 恢复后替换 .cabin-bg-actual） */
+#cabin-hub { position: fixed; inset: 0; background: rgba(20,30,20,.65); display: none; align-items: center; justify-content: center; z-index: 50; }
+#cabin-hub-box {
+  position: relative;
+  width: min(1100px, 95vw); aspect-ratio: 3 / 2;
+  background: linear-gradient(160deg, #b88a5a 0%, #8b5e34 50%, #6b3f24 100%); /* 木屋暖色占位，4b 替换为真实图 */
+  border-radius: 20px;
+  box-shadow: 0 10px 40px rgba(0,0,0,.4);
+  overflow: hidden;
+}
+#cabin-hub-box.cabin-bg-actual { background: #fff7e3 url('assets/textures/cabin-interior.png') center/cover no-repeat; }
+
+/* 木屋场景视图（默认） */
+#cabin-scene { position: absolute; inset: 0; }
+.cabin-hotspot {
+  position: absolute; width: 28%; height: 36%;
+  border: 2px dashed rgba(255,213,74,.55);
+  border-radius: 16px;
+  background: rgba(255,255,255,.06);
+  cursor: pointer;
+  display: flex; align-items: flex-end; justify-content: center;
+  padding-bottom: 10px;
+  transition: background .2s, transform .2s, border-color .2s;
+}
+.cabin-hotspot:hover { background: rgba(255,213,74,.28); transform: scale(1.03); border-color: rgba(255,213,74,.9); }
+.cabin-hotspot .hotspot-label {
+  background: rgba(91,58,30,.92); color: #fff2c5;
+  padding: 7px 16px; border-radius: 999px;
+  font-size: 15px; font-weight: 700;
+  letter-spacing: 1px;
+  box-shadow: 0 3px 8px rgba(0,0,0,.3);
+}
+/* 4 个 hotspot 位置（对应参考图：左上仓库/右上烹饪/左下炼金/右下图鉴） */
+#cabin-hotspot-storage { top: 6%; left: 6%; }
+#cabin-hotspot-cooking { top: 6%; right: 6%; }
+#cabin-hotspot-alchemy { bottom: 10%; left: 6%; }
+#cabin-hotspot-bestiary { bottom: 10%; right: 6%; }
+
+.cabin-depart-wrap { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 3; }
+#cabin-depart { padding: 12px 26px; border-radius: 999px; border: none; background: #d6d6d6; color: #777; font-size: 15px; font-weight: 700; cursor: not-allowed; box-shadow: 0 4px 12px rgba(0,0,0,.2); }
+#cabin-depart.ready { background: linear-gradient(180deg, #ffd54a, #f5a623); color: #5b3a1e; cursor: pointer; }
+#cabin-depart:disabled { background: #d6d6d6; color: #777; cursor: not-allowed; }
+.cabin-leave-btn { position: absolute; top: 12px; right: 12px; padding: 8px 18px; border-radius: 999px; border: none; background: rgba(233,202,202,.92); color: #a13c3c; font-size: 14px; font-weight: 600; cursor: pointer; z-index: 3; }
+
+/* 系统面板视图（点击 hotspot 后显示） */
+#cabin-panel { position: absolute; inset: 0; background: rgba(255,247,227,.97); display: none; padding: 22px; flex-direction: column; }
+.cabin-back-btn { align-self: flex-start; padding: 8px 18px; border-radius: 999px; border: none; background: #f6e9c8; color: #5b3a1e; font-size: 14px; font-weight: 600; cursor: pointer; margin-bottom: 14px; }
+#cabin-panel-content { flex: 1; overflow-y: auto; }
 
     /* Cabin 内部内容样式 */
     .cabin-section h3 { font-size: 16px; color: #5b3a1e; margin-bottom: 8px; }
@@ -283,20 +319,22 @@
     <div class="bp-dropzone" style="display:none"></div>
   </div>
 
-  <!-- 小木屋中台 -->
+  <!-- 小木屋中台（4a 阶段：4 个 hotspot 点击进入各系统；4b 阶段加背景图） -->
   <div id="cabin-hub">
     <div id="cabin-hub-box">
-      <div id="cabin-tabs">
-        <button class="cabin-tab active" data-tab="storage">🏠 仓库</button>
-        <button class="cabin-tab" data-tab="cooking">🍳 烹饪</button>
-        <button class="cabin-tab" data-tab="alchemy">🧪 炼金</button>
-        <button class="cabin-tab" data-tab="bestiary">📖 图鉴</button>
-        <button class="cabin-tab" id="cabin-leave">✖ 离开</button>
+      <!-- 木屋场景（默认显示） -->
+      <div id="cabin-scene">
+        <div class="cabin-hotspot" id="cabin-hotspot-storage"  data-zone="storage"><span class="hotspot-label">📦 仓库</span></div>
+        <div class="cabin-hotspot" id="cabin-hotspot-cooking"  data-zone="cooking"><span class="hotspot-label">🍳 烹饪</span></div>
+        <div class="cabin-hotspot" id="cabin-hotspot-alchemy"  data-zone="alchemy"><span class="hotspot-label">🧪 炼金</span></div>
+        <div class="cabin-hotspot" id="cabin-hotspot-bestiary" data-zone="bestiary"><span class="hotspot-label">📖 图鉴</span></div>
+        <button class="cabin-leave-btn" id="cabin-leave">✖ 离开小木屋</button>
+        <div class="cabin-depart-wrap"><button id="cabin-depart" disabled>🎯 任务未完成，出发</button></div>
       </div>
-      <div id="cabin-content"></div>
-      <div id="cabin-bottom">
-        <span class="muted">准备好就出发 →</span>
-        <button id="cabin-depart" disabled>🎯 任务未完成，出发</button>
+      <!-- 系统面板（点 hotspot 后显示） -->
+      <div id="cabin-panel">
+        <button class="cabin-back-btn" id="cabin-back">← 返回小木屋</button>
+        <div id="cabin-panel-content"></div>
       </div>
     </div>
   </div>

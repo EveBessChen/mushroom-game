@@ -63,14 +63,18 @@ const { chromium } = require('playwright');
   }));
   console.log('[2] after collect:', JSON.stringify(ui2));
 
-  // 3. 打开中台（通过调试接口）
+  // 3. 打开中台（通过调试接口）→ 现在是 4 个 hotspot，点击仓库 hotspot 看仓库
   await page.evaluate(() => window.__game.openCabinHub());
   await page.waitForTimeout(500);
+  await page.click('#cabin-hotspot-storage');
+  await page.waitForTimeout(400);
   await page.screenshot({ path: '/tmp/v2-3-storage.png' });
-  console.log('[3] storage (default tab) saved');
+  console.log('[3] storage hotspot saved');
 
-  // 4. 切到图鉴
-  await page.evaluate(() => document.querySelector('[data-tab="bestiary"]').click());
+  // 4. 返回木屋场景，点图鉴 hotspot → 看图鉴
+  await page.click('#cabin-back');
+  await page.waitForTimeout(300);
+  await page.click('#cabin-hotspot-bestiary');
   await page.waitForTimeout(400);
   // 点第一张蘑菇卡片
   await page.evaluate(() => {
@@ -79,19 +83,23 @@ const { chromium } = require('playwright');
   });
   await page.waitForTimeout(300);
   await page.screenshot({ path: '/tmp/v2-4-bestiary.png' });
-  console.log('[4] bestiary saved');
+  console.log('[4] bestiary hotspot saved');
 
-  // 5. 切到烹饪
-  await page.evaluate(() => document.querySelector('[data-tab="cooking"]').click());
+  // 5. 返回，点烹饪 hotspot → 看烹饪
+  await page.click('#cabin-back');
   await page.waitForTimeout(300);
+  await page.click('#cabin-hotspot-cooking');
+  await page.waitForTimeout(400);
   await page.screenshot({ path: '/tmp/v2-5-cooking.png' });
-  console.log('[5] cooking saved');
+  console.log('[5] cooking hotspot saved');
 
-  // 6. 切到炼金
-  await page.evaluate(() => document.querySelector('[data-tab="alchemy"]').click());
+  // 6. 返回，点炼金 hotspot → 看炼金
+  await page.click('#cabin-back');
   await page.waitForTimeout(300);
+  await page.click('#cabin-hotspot-alchemy');
+  await page.waitForTimeout(400);
   await page.screenshot({ path: '/tmp/v2-6-alchemy.png' });
-  console.log('[6] alchemy saved');
+  console.log('[6] alchemy hotspot saved');
 
   // 7. 关闭中台 + 触发第 2 关
   await page.evaluate(() => {
