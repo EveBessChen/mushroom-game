@@ -97,23 +97,31 @@ export function applyCookCost(backpack, recipe) {
   }
 }
 
+// 往容器（背篓/仓库）加物品：同类型叠加，否则新增一格；满则失败。
+// 这是背包的单一事实源，采蘑菇、仓库/背包移动都走这里。
+// 返回 { ok, reason }：reason 可能 'full'（容器满）
+export function addItem(container, item, cap) {
+  const slot = container.find(s => s && s.id === item.id);
+  if (slot) {
+    slot.count += item.count;
+    return { ok: true };
+  }
+  // 满格判定：用数组长度对比容量（而不是 find(s=>!s)，紧凑数组上恒为 undefined）
+  if (container.length >= cap) return { ok: false, reason: 'full' };
+  container.push({ ...item });
+  return { ok: true };
+}
+
 // 背包 / 仓库之间的移动（就地修改 backpack / storage）
 // 返回 { ok, reason }：reason 可能是 'empty'（来源空）或 'full'（目标满）
 export function moveBetweenZones(backpack, storage, fromZone, fromIdx, toZone) {
   const from = fromZone === 'bp' ? backpack : storage;
   const to = toZone === 'bp' ? backpack : storage;
+  const toCap = toZone === 'bp' ? BP_CAP : STORAGE_CAP;
   const it = from[fromIdx];
   if (!it) return { ok: false, reason: 'empty' };
-  // 同类型叠加优先
-  const stackSlot = to.find(s => s && s.id === it.id);
-  if (stackSlot) {
-    stackSlot.count += it.count;
-  } else {
-    const empty = to.find(s => !s);
-    if (!empty) return { ok: false, reason: 'full' };
-    const idx = to.indexOf(empty);
-    to[idx] = { ...it };
-  }
+  const res = addItem(to, it, toCap);
+  if (!res.ok) return res;
   from.splice(fromIdx, 1);
   return { ok: true };
 }

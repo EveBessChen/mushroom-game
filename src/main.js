@@ -18,7 +18,7 @@ import {
 } from './core/state.js';
 import {
   missionProgress, isMissionComplete, applyDamage,
-  canCook, applyCookCost, moveBetweenZones, COOKING_RECIPES,
+  canCook, applyCookCost, moveBetweenZones, addItem, COOKING_RECIPES,
 } from './core/rules.js';
 
 const canvas = document.getElementById('game');
@@ -144,19 +144,13 @@ function tryCollect() {
   const type = best.userData.type;
   const t = MUSHROOM_TYPES[type];
 
-  // 加入背篓（4 格，按品类叠加）
-  let slot = inv.backpack.find(s => s && s.id === type);
-  if (!slot) {
-    slot = inv.backpack.find(s => !s);
-    if (!slot) {
-      ui.hint('背篓满了！回小木屋存仓库吧', 2000);
-      return;
-    }
-    const idx = inv.backpack.indexOf(slot);
-    inv.backpack[idx] = { id: type, name: t.name, color: t.color, count: 1 };
-  } else {
-    slot.count += 1;
+  // 加入背篓（4 格，按品类叠加）——核心规则在 core/rules.js 的 addItem
+  const res = addItem(inv.backpack, { id: type, name: t.name, color: t.color, count: 1 }, BP_CAP);
+  if (!res.ok) {
+    ui.hint('背篓满了！回小木屋存仓库吧', 2000);
+    return;
   }
+  const slot = inv.backpack.find(s => s && s.id === type);
 
   // 标记采到、给金币
   best.userData.collected = true;

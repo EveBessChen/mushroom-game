@@ -3,7 +3,7 @@
 import assert from 'node:assert';
 import {
   movePlayer, missionProgress, isMissionComplete, applyDamage,
-  canCook, applyCookCost, moveBetweenZones,
+  canCook, applyCookCost, moveBetweenZones, addItem,
 } from '../src/core/rules.js';
 
 let passed = 0, failed = 0;
@@ -92,6 +92,60 @@ test('moveBetweenZones 空来源', () => {
   const r = moveBetweenZones([], [], 'bp', 0, 'storage');
   assert.ok(!r.ok);
   assert.equal(r.reason, 'empty');
+});
+
+// ---- addItem（采蘑菇入背篓的核心规则）----
+test('addItem 空容器新增', () => {
+  const bp = [];
+  const r = addItem(bp, { id: 'jianshouqing', count: 1 }, 4);
+  assert.ok(r.ok);
+  assert.equal(bp.length, 1);
+  assert.equal(bp[0].count, 1);
+});
+
+test('addItem 同类型叠加（不新增格子）', () => {
+  const bp = [{ id: 'jianshouqing', count: 2 }];
+  const r = addItem(bp, { id: 'jianshouqing', count: 1 }, 4);
+  assert.ok(r.ok);
+  assert.equal(bp.length, 1);
+  assert.equal(bp[0].count, 3);
+});
+
+test('addItem 不同类型新增一格', () => {
+  const bp = [{ id: 'jianshouqing', count: 2 }];
+  const r = addItem(bp, { id: 'jiyoujun', count: 1 }, 4);
+  assert.ok(r.ok);
+  assert.equal(bp.length, 2);
+});
+
+test('addItem 满格（4 格 4 品类）返回 full', () => {
+  const bp = [
+    { id: 'a', count: 1 }, { id: 'b', count: 1 },
+    { id: 'c', count: 1 }, { id: 'd', count: 1 },
+  ];
+  const r = addItem(bp, { id: 'e', count: 1 }, 4);
+  assert.ok(!r.ok);
+  assert.equal(r.reason, 'full');
+  assert.equal(bp.length, 4, '满格不应新增');
+});
+
+test('addItem 满格但同类型可叠加', () => {
+  const bp = [
+    { id: 'a', count: 1 }, { id: 'b', count: 1 },
+    { id: 'c', count: 1 }, { id: 'd', count: 1 },
+  ];
+  const r = addItem(bp, { id: 'a', count: 2 }, 4);
+  assert.ok(r.ok, '满格但有同类型应能叠加');
+  assert.equal(bp[0].count, 3);
+});
+
+test('moveBetweenZones 目标满格（仓库 10 格塞满）返回 full', () => {
+  const storage = Array.from({ length: 10 }, (_, i) => ({ id: 'x' + i, count: 1 }));
+  const backpack = [{ id: 'k', count: 1 }];
+  const r = moveBetweenZones(backpack, storage, 'bp', 0, 'storage');
+  assert.ok(!r.ok);
+  assert.equal(r.reason, 'full');
+  assert.equal(backpack.length, 1, '移动失败来源不应减少');
 });
 
 console.log(`\n${failed === 0 ? '✅' : '❌'} V1 测试：${passed} 通过，${failed} 失败`);
