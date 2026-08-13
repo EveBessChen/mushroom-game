@@ -5,6 +5,7 @@ import {
   movePlayer, missionProgress, isMissionComplete, applyDamage,
   canCook, applyCookCost, moveBetweenZones, addItem,
 } from '../src/core/rules.js';
+import { groundHeight, sampleRiverColliders } from '../src/core/terrain.js';
 
 let passed = 0, failed = 0;
 function test(name, fn) {
@@ -146,6 +147,46 @@ test('moveBetweenZones 目标满格（仓库 10 格塞满）返回 full', () => 
   assert.ok(!r.ok);
   assert.equal(r.reason, 'full');
   assert.equal(backpack.length, 1, '移动失败来源不应减少');
+});
+
+// ---- 河流碰撞采样 ----
+test('sampleRiverColliders level-01 河流点数充足', () => {
+  const river = [
+    { x: -38, z: -6 }, { x: -22, z: -2 }, { x: -8, z: -10 },
+    { x: 6, z: -3 }, { x: 18, z: -10 }, { x: 38, z: -8 },
+  ];
+  const colliders = sampleRiverColliders(river, 4.5, 1.5);
+  assert.ok(colliders.length > 40, `至少 40 个点（实际 ${colliders.length}）`);
+  assert.equal(colliders[0].r, 2.25, '半径 = riverWidth/2');
+  assert.equal(colliders[0].x, -38);
+  assert.equal(colliders[0].z, -6);
+});
+
+test('sampleRiverColliders 空/单点返回空数组', () => {
+  assert.equal(sampleRiverColliders(null, 4).length, 0);
+  assert.equal(sampleRiverColliders([], 4).length, 0);
+  assert.equal(sampleRiverColliders([{ x: 0, z: 0 }], 4).length, 0);
+});
+
+test('movePlayer 被河流碰撞器推出', () => {
+  // 玩家在 (0, 0)，河控制点 (0, -8) 附近，river collider 也在那
+  // 玩家向 -z 方向走，最终会被河流 collider 推回（不会穿过河）
+  const river = [{ x: -10, z: -8 }, { x: 10, z: -8 }];
+  const riverColliders = sampleRiverColliders(river, 4.5, 1.5);
+  // 从 (0, 0) 向 -z 走，每帧 dt=0.0167（60fps），共 300 帧=5 秒。
+  // 每帧步长 0.13 远小于 collider 间距 1.5，不会跳过碰撞。
+  let pos = { x: 0, z: 0 };
+  let heading = Math.PI;
+  const stepDt = 0.0167;
+  for (let i = 0; i < 300; i++) {
+    const rr = movePlayer(pos, heading, { x: 0, y: -1 }, 0, stepDt, 38, riverColliders);
+    pos = { x: rr.x, z: rr.z };
+    heading = rr.heading;
+  }
+  // 河在 z=-8，riverWidth/2=2.25，玩家最终应在 z > -10 这一侧
+  assert.ok(pos.z > -10, `应被河流挡住，z 应 > -10（实际 ${pos.z}）`);
+  // 玩家从 -z 方向靠近，被推回对岸，停在 z ≈ -8 + 2.25 + 0.6 = -5.15 附近
+  assert.ok(Math.abs(pos.z - (-8 + 2.25 + 0.6)) < 1.5, `玩家 z 应停在河对岸边界附近 -5.15±1.5，实际 ${pos.z}`);
 });
 
 console.log(`\n${failed === 0 ? '✅' : '❌'} V1 测试：${passed} 通过，${failed} 失败`);

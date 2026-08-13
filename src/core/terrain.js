@@ -20,3 +20,24 @@ export function groundHeight(x, z, bounds) {
   const bump = Math.sin(x * 0.15) * Math.cos(z * 0.15) * 0.4;
   return bump * 0.3 + edge * 3;
 }
+
+// 把河流控制点数组采样成密集圆形碰撞器（玩家 movePlayer 会撞这些圆）
+// river: [{x,z}, ...] 控制点；riverWidth: 河流宽度；spacing: 相邻采样点距离（越小越密）
+// 返回 [{x, z, r}] 列表，r = riverWidth / 2
+// 与 minimap.js 用同一份 river 数据画河，视觉和碰撞天然同步
+export function sampleRiverColliders(river, riverWidth, spacing = 1.5) {
+  if (!river || river.length < 2) return [];
+  const r = riverWidth / 2;
+  const colliders = [];
+  for (let i = 0; i < river.length - 1; i++) {
+    const a = river[i], b = river[i + 1];
+    const dx = b.x - a.x, dz = b.z - a.z;
+    const len = Math.sqrt(dx * dx + dz * dz);
+    const steps = Math.max(1, Math.ceil(len / spacing));
+    for (let s = 0; s <= steps; s++) {
+      const t = s / steps;
+      colliders.push({ x: a.x + dx * t, z: a.z + dz * t, r });
+    }
+  }
+  return colliders;
+}

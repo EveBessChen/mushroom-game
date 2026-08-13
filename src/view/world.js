@@ -1,7 +1,7 @@
 // world.js —— 搭建当前关卡的环境：地形、河流、小木屋、松树、蘑菇、金币、落石区、卷轴
 import * as THREE from 'three';
 import { getLevel, MUSHROOM_TYPES, SCROLL_TYPES } from '../content/index.js';
-import { groundHeight } from '../core/terrain.js';
+import { groundHeight, sampleRiverColliders } from '../core/terrain.js';
 
 // 低多边形风格的通用材质
 function mat(color, rough = 0.9) {
@@ -194,10 +194,12 @@ export function buildWorld(scene) {
   sun.shadow.camera.far = 200;
   scene.add(sun);
 
-  // 可碰撞物（树 + 小木屋），用圆形半径做推挤
+  // 可碰撞物（树 + 小木屋 + 河流采样），用圆形半径做推挤
+  // 河流采样自 lvl.river（与 minimap.js 同一份数据），视觉和碰撞天然同步
   const colliders = [
     ...lvl.trees.map(([x, z, s]) => ({ x, z, r: 0.9 * s })),
     { x: lvl.cabin.x, z: lvl.cabin.z, r: 4.2 },
+    ...sampleRiverColliders(lvl.river, lvl.riverWidth),
   ];
 
   return { cabin, trees, mushrooms, golds, scrolls, rockZones, colliders, lvl };
