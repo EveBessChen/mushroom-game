@@ -6,3 +6,9 @@ node_modules/
 
 # 临时文件
 /tmp/
+api-vault.env
+
+# 素材旧版本备份 + 孤儿文件（未引用的生成产物）
+assets/textures/story/_old/
+assets/textures/*58a9f75d*
+assets/textures/story/*58a9f75d*

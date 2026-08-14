@@ -54,6 +54,14 @@ export const LEVELS = {
       { x: 8, z: -18, amount: 15 },
       { x: 22, z: -10, amount: 20 },
     ],
+    // 烹饪卷轴（每个卷轴解锁一道菜谱，重复拾取不会解锁新的）
+    scrolls: [
+      { recipeId: 'niuganjun-menfan', x: 20, z: 6 },
+      { recipeId: 'shijin-juntang', x: -18, z: 12 },
+      { recipeId: 'jianshouqing-chaodan', x: 10, z: 20 },
+      { recipeId: 'naijiangjun-yecong-tang', x: -10, z: 18 },
+      { recipeId: 'mizhi-kaojun', x: 24, z: 0 },
+    ],
     // 树（[x, z, 大小]）
     trees: [
       // 外围树林（一圈围墙，玩家到不了，纯装饰）
@@ -121,9 +129,13 @@ export const LEVELS = {
       { type: 'naijiangjun', x: 22, z: -12 },
       { type: 'naijiangjun', x: 30, z: -22 },
     ],
-    // 烹饪卷轴（第2关触发烹饪系统的关键道具）
+    // 烹饪卷轴（每个卷轴解锁一道菜谱，重复拾取不会解锁新的）
     scrolls: [
-      { type: 'cooking', x: 6, z: -16 },
+      { recipeId: 'jiyoujun-chaodan', x: -14, z: 16 },
+      { recipeId: 'niuganjun-chaorou', x: 10, z: 22 },
+      { recipeId: 'xiangla-junsi', x: -4, z: -14 },
+      { recipeId: 'larou-shuanggu-bao', x: 18, z: 10 },
+      { recipeId: 'yecong-chao-jianshouqing', x: 0, z: -18 },
     ],
     golds: [
       { x: -22, z: 12, amount: 12 },

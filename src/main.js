@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import {
   LEVELS, getLevel, setLevel, getLevelId,
-  MUSHROOM_TYPES, SCROLL_TYPES,
+  MUSHROOM_TYPES,
 } from './content/index.js';
 import { buildWorld } from './view/world.js';
 import { createPlayer } from './view/player.js';
@@ -18,7 +18,8 @@ import {
 } from './core/state.js';
 import {
   missionProgress, isMissionComplete, applyDamage,
-  canCook, applyCookCost, moveBetweenZones, addItem, COOKING_RECIPES,
+  canCookRecipe, applyCookCost, potMatchesRecipe,
+  moveBetweenZones, addItem, COOKING_RECIPES,
 } from './core/rules.js';
 
 const canvas = document.getElementById('game');
@@ -186,7 +187,7 @@ function collectGold() {
   }
 }
 
-// 捡卷轴
+// 捡卷轴（每个卷轴解锁一道菜谱；重复拾取不会解锁新的）
 function collectScrolls() {
   if (!world.scrolls) return;
   const p = player.group.position;
@@ -194,8 +195,14 @@ function collectScrolls() {
     if (s.userData.collected) continue;
     if (Math.hypot(s.position.x - p.x, s.position.z - p.z) < 1.6) {
       s.userData.collected = true; s.visible = false;
-      if (!inv.scrolls.includes(s.userData.type)) inv.scrolls.push(s.userData.type);
-      ui.hint(`获得道具 📜 ${SCROLL_TYPES[s.userData.type].name}！`, 2200);
+      const recipeId = s.userData.recipeId;
+      const recipe = COOKING_RECIPES.find(r => r.id === recipeId);
+      if (recipe && !inv.scrolls.includes(recipeId)) {
+        inv.scrolls.push(recipeId);
+        ui.hint(`获得卷轴 📜 解锁新菜谱：${recipe.name}！`, 2600);
+      } else if (recipe) {
+        ui.hint(`这个菜谱已经学过啦：${recipe.name}`, 2200);
+      }
     }
   }
 }
@@ -220,7 +227,6 @@ function openCabinHub() {
     scrolls: inv.scrolls,
     discovered: inv.discovered,
     allMushroomTypes: inv.allMushroomTypes,
-    mushroomNames: Object.fromEntries(Object.entries(MUSHROOM_TYPES).map(([k, v]) => [k, v.name])),
     missionComplete: game.missionComplete,
   }, {
     onLeave: closeCabinHub,
@@ -264,19 +270,21 @@ function onStorageMove(fromZone, fromIdx, toZone) {
 }
 
 // 烹饪（规则在 core/rules.js，配方在 content/recipes.js）
-function onCook(recipeIdx) {
-  const r = COOKING_RECIPES[recipeIdx];
-  if (!canCook(inv.backpack, r)) {
-    ui.hint('材料不够', 1200);
-    return;
-  }
-  applyCookCost(inv.backpack, r);
+function onCook(recipeId, pot) {
+  const r = COOKING_RECIPES.find(x => x.id === recipeId);
+  if (!r) return;
+  // 双重校验：石锅食材要匹配配方，且背篓+仓库里真的有这些食材
+  if (!potMatchesRecipe(pot, r)) { ui.hint('食材还没配齐', 1200); return; }
+  if (!canCookRecipe(inv.backpack, inv.storage, r)) { ui.hint('食材不够啦', 1200); return; }
+  applyCookCost(inv.backpack, inv.storage, r);
   game.hp = Math.min(MAX_HP, game.hp + r.hp);
   inv.gold += r.gold;
   ui.setHearts(game.hp);
   ui.setGold(inv.gold);
-  ui.hint(`烹饪成功！+${r.hp} ❤️ +${r.gold} 金币`, 2200);
-  ui.refreshActivePanel(); // 只刷新当前面板，停留在烹饪台，可连续做菜
+  ui.hint(`烹饪成功！${r.name} +${r.hp} ❤️ +${r.gold} 金币`, 2600);
+  renderBackpack();          // 背篓被扣了食材，刷新背篓条
+  ui.finishCooking();        // 清空选菜状态
+  ui.refreshActivePanel();   // 回到菜单，可继续做下一道菜
 }
 
 // 落石更新（多落石；状态机依赖 Three.js 表现对象，留在编排层）
@@ -462,6 +470,7 @@ window.addEventListener('resize', () => {
 window.__game = {
   openCabinHub,
   loadLevel,
+  collectScrolls,
   inv,
   get game() { return game; },
   get world() { return world; },

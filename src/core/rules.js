@@ -74,27 +74,78 @@ export function applyDamage(hp, n) {
   return Math.max(0, hp - n);
 }
 
-// 烹饪：检查材料是否足够
-export function canCook(backpack, recipe) {
-  for (const [id, cnt] of Object.entries(recipe.need)) {
-    const slot = backpack.find(s => s && s.id === id);
-    if (!slot || slot.count < cnt) return false;
+// 烹饪：配方是否已解锁（starter 默认解锁；卷轴配方需在 unlockedRecipeIds 里）
+export function isRecipeUnlocked(recipe, unlockedRecipeIds) {
+  if (recipe.unlock === 'starter') return true;
+  return (unlockedRecipeIds || []).includes(recipe.id);
+}
+
+// 合并背篓 + 仓库，得到每种食材的总数量 { 食材id: 数量 }
+export function totalIngredients(backpack, storage) {
+  const tot = {};
+  for (const arr of [backpack, storage]) {
+    for (const s of arr) {
+      if (s && s.id) tot[s.id] = (tot[s.id] || 0) + (s.count || 0);
+    }
+  }
+  return tot;
+}
+
+// 烹饪：检查背篓 + 仓库里的食材是否足够做这道菜
+export function canCookRecipe(backpack, storage, recipe) {
+  const tot = totalIngredients(backpack, storage);
+  for (const [id, cnt] of Object.entries(recipe.ingredients)) {
+    if ((tot[id] || 0) < cnt) return false;
   }
   return true;
 }
 
-// 烹饪：扣除材料（就地修改 backpack）
-export function applyCookCost(backpack, recipe) {
-  for (const [id, cnt] of Object.entries(recipe.need)) {
-    for (let i = 0; i < backpack.length; i++) {
-      const s = backpack[i];
-      if (s && s.id === id) {
-        s.count -= cnt;
-        if (s.count <= 0) backpack.splice(i, 1);
-        break;
-      }
+// 烹饪：扣除食材（就地修改，先扣背篓、再扣仓库）
+export function applyCookCost(backpack, storage, recipe) {
+  for (const [id, cnt] of Object.entries(recipe.ingredients)) {
+    let remaining = cnt;
+    for (const arr of [backpack, storage]) {
+      const slot = arr.find(s => s && s.id === id);
+      if (!slot) continue;
+      const take = Math.min(slot.count, remaining);
+      slot.count -= take;
+      remaining -= take;
+      if (slot.count <= 0) arr.splice(arr.indexOf(slot), 1);
+      if (remaining <= 0) break;
     }
   }
+}
+
+// 石锅：往锅里加一份食材（锅里只是暂存，不真正消耗背包）
+// 只有当该食材是这道菜需要的、且还没加够数量时才成功。
+export function addToPot(pot, recipe, ingredientId) {
+  const req = recipe.ingredients;
+  if (!(ingredientId in req)) return { ok: false, reason: 'not-needed' };
+  const cur = pot[ingredientId] || 0;
+  if (cur >= req[ingredientId]) return { ok: false, reason: 'enough' };
+  pot[ingredientId] = cur + 1;
+  return { ok: true };
+}
+
+// 石锅：从锅里取回一份食材
+export function removeFromPot(pot, ingredientId) {
+  const cur = pot[ingredientId] || 0;
+  if (cur <= 0) return { ok: false, reason: 'empty' };
+  pot[ingredientId] = cur - 1;
+  if (pot[ingredientId] <= 0) delete pot[ingredientId];
+  return { ok: true };
+}
+
+// 石锅：锅里的食材是否与配方完全匹配（种类 + 数量都要对）
+export function potMatchesRecipe(pot, recipe) {
+  const req = recipe.ingredients;
+  const reqKeys = Object.keys(req);
+  const potKeys = Object.keys(pot).filter(k => (pot[k] || 0) > 0);
+  if (potKeys.length !== reqKeys.length) return false;
+  for (const [id, cnt] of Object.entries(req)) {
+    if ((pot[id] || 0) !== cnt) return false;
+  }
+  return true;
 }
 
 // 往容器（背篓/仓库）加物品：同类型叠加，否则新增一格；满则失败。

@@ -1,6 +1,7 @@
 // ui.js —— 屏幕上的所有 HUD 与弹窗
 // 包含：血量/蘑菇/金币、顶部任务条、背包条、销毁确认、小木屋中台（仓库/烹饪/炼金/图鉴）
-import { COOKING_RECIPES } from '../content/index.js';
+import { COOKING_RECIPES, INGREDIENT_TYPES } from '../content/index.js';
+import { isRecipeUnlocked, totalIngredients, addToPot, removeFromPot, potMatchesRecipe } from '../core/rules.js';
 
 export class UI {
   constructor() {
@@ -17,6 +18,9 @@ export class UI {
     // 小木屋中台的运行状态（拖拽后只刷新当前面板，不重置显示）
     this._cabin = null;        // { sceneView, panelView, panelContent, ctx, callbacks }
     this._activeZone = null;   // 当前打开的面板：'storage' | 'cooking' | 'alchemy' | 'bestiary' | null(木屋场景)
+    // 烹饪详情页的运行状态（进入选菜后记录，做菜完成/返回菜单时清空）
+    this._cookingRecipeId = null; // 当前选中的菜谱 id（null = 显示菜单）
+    this._cookingPot = {};        // 石锅里暂存的食材 { 食材id: 数量 }
   }
 
   setLevelName(n) { this.levelNameEl.textContent = n; }
@@ -162,6 +166,7 @@ export class UI {
       hs.onclick = () => {
         panelContent.innerHTML = '';
         const zone = hs.dataset.zone;
+        if (zone === 'cooking') { this._cookingRecipeId = null; this._cookingPot = {}; }
         if (zone === 'storage') this._renderStorage(panelContent, ctx, callbacks);
         else if (zone === 'cooking') this._renderCooking(panelContent, ctx, callbacks);
         else if (zone === 'alchemy') this._renderAlchemy(panelContent, ctx, callbacks);
@@ -260,50 +265,156 @@ export class UI {
     });
   }
 
-  // 烹饪：用蘑菇做菜 → 恢复 HP
+  // 烹饪：卷轴解锁菜谱 → 点菜谱进「选食材」→ 点食材进石锅 → 匹配后点烹饪
   _renderCooking(content, ctx, callbacks) {
-    const hasScroll = ctx.scrolls.includes('cooking');
-    if (!hasScroll) {
-      content.innerHTML = `
-        <div class="cabin-cooking-locked">
-          <div class="big-icon">🔒</div>
-          <h3>烹饪台还没解锁</h3>
-          <p>在山里找到 <b>烹饪卷轴 📜</b> 后，就能做菜回复体力啦。</p>
-          <p class="muted">小提示：第 2 关竹林里藏着卷轴哦。</p>
-        </div>
-      `;
+    // 正在选菜 → 渲染选食材详情页
+    if (this._cookingRecipeId) {
+      this._renderCookingDetail(content, ctx, callbacks);
       return;
     }
-    // 列出当前背包里能做的菜（配方统一来自 content/recipes.js）
-    const bp = ctx.bp;
+    // 否则渲染菜单列表
     const recipes = COOKING_RECIPES;
-    const cards = recipes.map((r, i) => {
-      const ok = Object.entries(r.need).every(([k, v]) => (bp.find(x => x && x.id === k)?.count || 0) >= v);
-      const bpTypes = Object.keys(r.need);
-      const need = Object.entries(r.need).map(([k, v]) => `${v}×${(ctx.mushroomNames[k] || k)}`).join(' + ');
+    const unlockedCount = recipes.filter(r => isRecipeUnlocked(r, ctx.scrolls)).length;
+    const cards = recipes.map((r) => {
+      const unlocked = isRecipeUnlocked(r, ctx.scrolls);
+      if (!unlocked) {
+        return `
+          <div class="recipe-card locked">
+            <div class="recipe-icon">🔒</div>
+            <div class="recipe-name">未知菜谱</div>
+            <div class="recipe-need muted">找到对应卷轴解锁</div>
+            <button class="recipe-cook" disabled>未解锁</button>
+          </div>
+        `;
+      }
+      const need = Object.entries(r.ingredients)
+        .map(([k, v]) => `${v}×${(INGREDIENT_TYPES[k]?.name || k)}`)
+        .join(' + ');
       return `
-        <div class="recipe-card ${ok ? '' : 'disabled'}">
+        <div class="recipe-card">
           <div class="recipe-icon">${r.icon}</div>
           <div class="recipe-name">${r.name}</div>
           <div class="recipe-need">${need}</div>
-          <div class="recipe-hp">+${r.hp} ❤️</div>
-          <button class="recipe-cook" data-idx="${i}" ${ok ? '' : 'disabled'}>${ok ? '🍳 烹饪' : '材料不足'}</button>
+          <div class="recipe-hp">+${r.hp} ❤️ · 💰${r.gold}</div>
+          <button class="recipe-enter" data-id="${r.id}">🍳 做菜</button>
         </div>
       `;
     }).join('');
     content.innerHTML = `
       <div class="cabin-cooking">
-        <h3>🍳 灶台</h3>
-        <p class="muted">用蘑菇做菜，回复体力；做好了还能卖钱。</p>
+        <h3>🍳 灶台 · 烹饪菜单</h3>
+        <p class="muted">已解锁 ${unlockedCount} / ${recipes.length} 个菜谱。点一道菜开始选食材。</p>
         <div class="recipe-grid">${cards}</div>
       </div>
     `;
-    content.querySelectorAll('.recipe-cook').forEach(b => {
+    content.querySelectorAll('.recipe-enter').forEach(b => {
       b.addEventListener('click', () => {
-        const idx = parseInt(b.dataset.idx, 10);
-        callbacks.onCook && callbacks.onCook(idx);
+        this._cookingRecipeId = b.dataset.id;
+        this._cookingPot = {};
+        this._renderCooking(content, ctx, callbacks);
       });
     });
+  }
+
+  // 选食材详情页：石锅 + 食材库
+  _renderCookingDetail(content, ctx, callbacks) {
+    const recipe = COOKING_RECIPES.find(r => r.id === this._cookingRecipeId);
+    if (!recipe) { this._cookingRecipeId = null; this._renderCooking(content, ctx, callbacks); return; }
+    const pot = this._cookingPot;
+    const owned = totalIngredients(ctx.bp, ctx.storage);
+    const matched = potMatchesRecipe(pot, recipe);
+
+    // 需求行
+    const reqChips = Object.entries(recipe.ingredients).map(([id, cnt]) => {
+      const t = INGREDIENT_TYPES[id];
+      const have = pot[id] || 0;
+      return `<span class="req-chip ${have >= cnt ? 'ok' : ''}">${t?.icon || '🍄'}${t?.name || id} ×${cnt}（${have}/${cnt}）</span>`;
+    }).join(' ');
+
+    // 石锅里的食材
+    const potKeys = Object.keys(pot).filter(k => pot[k] > 0);
+    const potItems = potKeys.length
+      ? potKeys.map(id => {
+          const t = INGREDIENT_TYPES[id];
+          const need = recipe.ingredients[id];
+          return `<button class="pot-item" data-id="${id}" title="点击取回">${t?.icon || '🍄'}${t?.name || id} ×${pot[id]}/${need}</button>`;
+        }).join('')
+      : `<div class="pot-empty">锅里还空空的，点下面的食材放进来吧 👇</div>`;
+
+    // 食材库：已拥有的食材在前，配方需要但还没有的食材灰显在后
+    const ownedIds = Object.keys(owned).filter(id => owned[id] > 0);
+    const requiredIds = Object.keys(recipe.ingredients).filter(id => !(owned[id] > 0));
+    const displayIds = [...ownedIds, ...requiredIds.filter(id => !ownedIds.includes(id))];
+    const ingChips = displayIds.map(id => {
+      const t = INGREDIENT_TYPES[id];
+      const have = owned[id] || 0;
+      if (have > 0) {
+        return `<button class="ingredient-chip" data-id="${id}">${t?.icon || '🍄'}${t?.name || id} <span class="ing-count">×${have}</span></button>`;
+      }
+      return `<button class="ingredient-chip missing" disabled>${t?.icon || '🍄'}${t?.name || id} <span class="ing-count">×0（还没获得）</span></button>`;
+    }).join('');
+
+    content.innerHTML = `
+      <div class="cooking-detail">
+        <div class="cooking-head">
+          <button class="cooking-back">← 返回菜单</button>
+          <h3>${recipe.icon} ${recipe.name}</h3>
+          <p class="muted">${recipe.desc}</p>
+        </div>
+        <div class="cooking-requirement">需要：${reqChips}</div>
+        <div class="stone-pot" id="stone-pot">
+          <div class="pot-label">🪨 石锅</div>
+          <div class="pot-items">${potItems}</div>
+        </div>
+        <div class="ingredient-bar">
+          <h4>🧺 食材库 <span class="muted">（背篓 + 仓库，点一下放一份进锅）</span></h4>
+          <div class="ingredient-grid">${ingChips}</div>
+        </div>
+        <div class="cooking-actions">
+          <button class="pot-clear">🗑️ 清空锅</button>
+          <button class="pot-cook" ${matched ? '' : 'disabled'}>🍳 烹饪</button>
+        </div>
+      </div>
+    `;
+
+    // 返回菜单
+    content.querySelector('.cooking-back').addEventListener('click', () => {
+      this._cookingRecipeId = null;
+      this._cookingPot = {};
+      this._renderCooking(content, ctx, callbacks);
+    });
+    // 点食材 → 加进石锅
+    content.querySelectorAll('.ingredient-chip:not(.missing)').forEach(b => {
+      b.addEventListener('click', () => {
+        const res = addToPot(pot, recipe, b.dataset.id);
+        if (!res.ok && res.reason === 'enough') this.hint('这道菜这份食材已经够了', 1400);
+        else if (!res.ok) this.hint('这道菜不需要这份食材', 1400);
+        this._renderCookingDetail(content, ctx, callbacks);
+      });
+    });
+    // 点锅里的食材 → 取回
+    content.querySelectorAll('.pot-item').forEach(b => {
+      b.addEventListener('click', () => {
+        removeFromPot(pot, b.dataset.id);
+        this._renderCookingDetail(content, ctx, callbacks);
+      });
+    });
+    // 清空锅
+    content.querySelector('.pot-clear').addEventListener('click', () => {
+      this._cookingPot = {};
+      this._renderCookingDetail(content, ctx, callbacks);
+    });
+    // 烹饪
+    content.querySelector('.pot-cook').addEventListener('click', () => {
+      if (!potMatchesRecipe(pot, recipe)) return;
+      callbacks.onCook && callbacks.onCook(recipe.id, { ...pot });
+    });
+  }
+
+  // 烹饪完成：清空选菜状态，回到菜单
+  finishCooking() {
+    this._cookingRecipeId = null;
+    this._cookingPot = {};
   }
 
   // 炼金：用毒蘑菇或收藏品 → 做成防护/攻击道具（先做基础架子）

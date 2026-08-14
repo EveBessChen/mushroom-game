@@ -1,6 +1,6 @@
 // V0 内容校验：检查内容数据层的 schema、ID 引用、数值范围、坐标合法性。
 // 用法：node tools/validate-content.mjs
-import { MUSHROOM_TYPES, SCROLL_TYPES, LEVELS, COOKING_RECIPES } from '../src/content/index.js';
+import { MUSHROOM_TYPES, INGREDIENT_TYPES, LEVELS, COOKING_RECIPES } from '../src/content/index.js';
 
 let errors = 0;
 const fail = (msg) => { errors++; console.error('  ✗', msg); };
@@ -32,7 +32,8 @@ for (const [lid, lvl] of Object.entries(LEVELS)) {
     if (!(rz.damage > 0)) fail(`${lid} 落石伤害非法`);
   }
   for (const s of (lvl.scrolls || [])) {
-    if (!SCROLL_TYPES[s.type]) fail(`${lid} 卷轴类型不存在: ${s.type}`);
+    if (!COOKING_RECIPES.some(r => r.id === s.recipeId)) fail(`${lid} 卷轴解锁的配方不存在: ${s.recipeId}`);
+    if (Math.hypot(s.x, s.z) > b + 8) fail(`${lid} 卷轴越界: ${s.recipeId} (${s.x}, ${s.z})`);
   }
   for (const br of (lvl.bridges || [])) {
     // 桥中心在 bounds+5 内（可以贴边）+ halfX/halfZ 合法且小于 10
@@ -59,15 +60,30 @@ for (const [lid, lvl] of Object.entries(LEVELS)) {
   ok(`关卡 ${lid}（${lvl.name}）校验通过`);
 }
 
-// 3. 烹饪配方：原料引用、数值
+// 3. 烹饪配方：原料引用、数值、解锁方式
+const RECIPE_IDS = new Set();
+let starterCount = 0;
 for (const r of COOKING_RECIPES) {
-  if (!r.id) fail(`存在无 id 的配方`);
-  for (const id of Object.keys(r.need)) {
-    if (!MUSHROOM_TYPES[id]) fail(`配方「${r.name}」原料不存在: ${id}`);
+  if (!r.id) fail('存在无 id 的配方');
+  if (RECIPE_IDS.has(r.id)) fail(`配方 id 重复: ${r.id}`);
+  RECIPE_IDS.add(r.id);
+  if (!r.name) fail(`配方 ${r.id} 缺少 name`);
+  if (!r.ingredients || Object.keys(r.ingredients).length === 0) fail(`配方「${r.name}」缺少食材`);
+  for (const id of Object.keys(r.ingredients)) {
+    if (!INGREDIENT_TYPES[id]) fail(`配方「${r.name}」食材不存在: ${id}`);
   }
   if (!(r.hp > 0)) fail(`配方「${r.name}」回复量非法: ${r.hp}`);
+  if (!(r.gold >= 0)) fail(`配方「${r.name}」金币为负: ${r.gold}`);
+  if (r.unlock !== 'starter' && r.unlock !== 'scroll') fail(`配方「${r.name}」unlock 非法: ${r.unlock}`);
+  if (r.unlock === 'starter') starterCount++;
 }
-ok(`烹饪配方 ${COOKING_RECIPES.length} 个引用合法`);
+ok(`烹饪配方 ${COOKING_RECIPES.length} 个引用合法（其中默认解锁 ${starterCount} 个）`);
+
+// 4. 配方数量与基础菜数量（用户要求：总量 20，前 5 个纯菌菇）
+if (COOKING_RECIPES.length !== 20) fail(`配方总数应为 20，实际 ${COOKING_RECIPES.length}`);
+const basicCount = COOKING_RECIPES.filter(r => Object.keys(r.ingredients).every(id => MUSHROOM_TYPES[id])).length;
+if (basicCount < 5) fail(`基础菜（纯菌菇）应至少 5 个，实际 ${basicCount}`);
+ok(`基础菜（纯菌菇）${basicCount} 个`);
 
 console.log(errors === 0 ? '\n✅ V0 内容校验全部通过' : `\n❌ V0 校验发现 ${errors} 个问题`);
 process.exit(errors === 0 ? 0 : 1);

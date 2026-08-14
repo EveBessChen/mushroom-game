@@ -1,7 +1,7 @@
 // world.js —— 搭建当前关卡的环境：地形、河流、小木屋、松树、蘑菇、金币、落石区、卷轴
 import * as THREE from 'three';
 import { GLTFLoader } from '../../lib/loaders/GLTFLoader.js';
-import { getLevel, MUSHROOM_TYPES, SCROLL_TYPES } from '../content/index.js';
+import { getLevel, MUSHROOM_TYPES } from '../content/index.js';
 import { groundHeight, sampleRiverColliders } from '../core/terrain.js';
 
 // 蘑菇 type -> 生成的 3D 模型文件名(中文,存 assets/models/mushrooms/)
@@ -268,7 +268,7 @@ function makeScroll(scene, spot) {
   ribbon.position.set(0.4, 0.8, 0);
   g.add(ribbon);
   g.position.set(spot.x, 0, spot.z);
-  g.userData = { type: spot.type, collected: false, isScroll: true };
+  g.userData = { recipeId: spot.recipeId, collected: false, isScroll: true };
   scene.add(g);
   return g;
 }

@@ -3,7 +3,9 @@
 import assert from 'node:assert';
 import {
   movePlayer, missionProgress, isMissionComplete, applyDamage,
-  canCook, applyCookCost, moveBetweenZones, addItem,
+  isRecipeUnlocked, totalIngredients, canCookRecipe, applyCookCost,
+  addToPot, removeFromPot, potMatchesRecipe,
+  moveBetweenZones, addItem,
 } from '../src/core/rules.js';
 import { groundHeight, sampleRiverColliders, isOnBridge } from '../src/core/terrain.js';
 
@@ -65,18 +67,80 @@ test('applyDamage 不低于 0', () => {
 });
 
 // ---- 烹饪 ----
-test('canCook 检查材料', () => {
-  const recipe = { need: { jianshouqing: 2 } };
-  assert.ok(canCook([{ id: 'jianshouqing', count: 2 }], recipe));
-  assert.ok(!canCook([{ id: 'jianshouqing', count: 1 }], recipe));
-  assert.ok(!canCook([], recipe));
+test('isRecipeUnlocked starter 默认解锁', () => {
+  assert.ok(isRecipeUnlocked({ id: 'a', unlock: 'starter' }, []));
 });
 
-test('applyCookCost 扣除材料', () => {
-  const bp = [{ id: 'jianshouqing', count: 2 }, { id: 'jiyoujun', count: 5 }];
-  applyCookCost(bp, { need: { jianshouqing: 2 } });
-  assert.equal(bp.length, 1, '扣除后应只剩鸡油菌');
-  assert.equal(bp[0].id, 'jiyoujun');
+test('isRecipeUnlocked 卷轴配方需在解锁列表里', () => {
+  assert.ok(isRecipeUnlocked({ id: 'a', unlock: 'scroll' }, ['a']));
+  assert.ok(!isRecipeUnlocked({ id: 'a', unlock: 'scroll' }, []));
+  assert.ok(!isRecipeUnlocked({ id: 'a', unlock: 'scroll' }, ['b']));
+});
+
+test('totalIngredients 合并背篓+仓库', () => {
+  const bp = [{ id: 'a', count: 2 }];
+  const st = [{ id: 'a', count: 3 }, { id: 'b', count: 1 }];
+  assert.deepEqual(totalIngredients(bp, st), { a: 5, b: 1 });
+});
+
+test('canCookRecipe 检查合并后的食材', () => {
+  const recipe = { ingredients: { jianshouqing: 2, egg: 1 } };
+  const bp = [{ id: 'jianshouqing', count: 1 }];
+  const st = [{ id: 'jianshouqing', count: 1 }, { id: 'egg', count: 1 }];
+  assert.ok(canCookRecipe(bp, st, recipe));
+  assert.ok(!canCookRecipe([{ id: 'jianshouqing', count: 2 }], [], recipe), '缺鸡蛋应不能做');
+});
+
+test('applyCookCost 先扣背篓再扣仓库', () => {
+  const bp = [{ id: 'jianshouqing', count: 1 }];
+  const st = [{ id: 'jianshouqing', count: 3 }];
+  applyCookCost(bp, st, { ingredients: { jianshouqing: 2 } });
+  assert.equal(bp.length, 0, '背篓里的应被扣光');
+  assert.equal(st[0].count, 2, '仓库里应剩 2');
+});
+
+test('applyCookCost 食材跨容器不足时扣到 0', () => {
+  const bp = [{ id: 'egg', count: 2 }];
+  const st = [];
+  applyCookCost(bp, st, { ingredients: { egg: 1 } });
+  assert.equal(bp[0].count, 1);
+});
+
+// ---- 石锅 ----
+test('addToPot 加一份进锅', () => {
+  const pot = {};
+  const r = addToPot(pot, { ingredients: { jianshouqing: 2 } }, 'jianshouqing');
+  assert.ok(r.ok);
+  assert.equal(pot.jianshouqing, 1);
+});
+
+test('addToPot 加到需求数量上限后拒绝', () => {
+  const pot = { jianshouqing: 2 };
+  const r = addToPot(pot, { ingredients: { jianshouqing: 2 } }, 'jianshouqing');
+  assert.ok(!r.ok);
+  assert.equal(r.reason, 'enough');
+  assert.equal(pot.jianshouqing, 2, '不能超过需求数量');
+});
+
+test('addToPot 不需要的食材拒绝', () => {
+  const pot = {};
+  const r = addToPot(pot, { ingredients: { jianshouqing: 2 } }, 'egg');
+  assert.ok(!r.ok);
+  assert.equal(r.reason, 'not-needed');
+});
+
+test('removeFromPot 取回一份', () => {
+  const pot = { jianshouqing: 1 };
+  assert.ok(removeFromPot(pot, 'jianshouqing').ok);
+  assert.deepEqual(pot, {});
+});
+
+test('potMatchesRecipe 完全匹配才通过', () => {
+  const recipe = { ingredients: { jianshouqing: 2, egg: 1 } };
+  assert.ok(potMatchesRecipe({ jianshouqing: 2, egg: 1 }, recipe), '恰好匹配应通过');
+  assert.ok(!potMatchesRecipe({ jianshouqing: 2 }, recipe), '缺鸡蛋不通过');
+  assert.ok(!potMatchesRecipe({ jianshouqing: 1, egg: 1 }, recipe), '数量不对不通过');
+  assert.ok(!potMatchesRecipe({ jianshouqing: 2, egg: 1, jiyoujun: 1 }, recipe), '多放食材不通过');
 });
 
 // ---- 背包移动 ----

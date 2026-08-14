@@ -184,6 +184,34 @@
     .recipe-hp { font-size: 13px; color: #c0392b; font-weight: 600; margin-bottom: 8px; }
     .recipe-cook { padding: 6px 14px; border-radius: 999px; border: none; background: #f5a623; color: #fff; font-weight: 700; cursor: pointer; }
     .recipe-cook:disabled { background: #d6d6d6; color: #777; cursor: not-allowed; }
+    .recipe-card.locked { border-color: #e3e3e3; background: #fafafa; opacity: .8; }
+    .recipe-enter { padding: 6px 16px; border-radius: 999px; border: none; background: #f5a623; color: #fff; font-weight: 700; cursor: pointer; }
+
+    /* 烹饪详情页：石锅 + 食材库 */
+    .cooking-detail { display: flex; flex-direction: column; gap: 14px; }
+    .cooking-head { position: relative; }
+    .cooking-head h3 { font-size: 20px; color: #5b3a1e; margin-bottom: 4px; }
+    .cooking-back { padding: 6px 14px; border-radius: 999px; border: none; background: #f6e9c8; color: #5b3a1e; font-size: 13px; font-weight: 600; cursor: pointer; margin-bottom: 10px; }
+    .cooking-requirement { font-size: 14px; color: #5b3a1e; }
+    .req-chip { display: inline-block; padding: 4px 10px; margin: 2px 4px 2px 0; border-radius: 999px; background: #f6e9c8; font-size: 13px; color: #5b3a1e; }
+    .req-chip.ok { background: #d6f0d6; color: #2c7a3f; }
+    .stone-pot { border: 3px dashed #b0894e; border-radius: 20px; background: linear-gradient(180deg, #f7ecdb, #efe0c8); padding: 14px 16px; min-height: 90px; }
+    .pot-label { font-size: 15px; font-weight: 700; color: #8a6a3a; margin-bottom: 8px; }
+    .pot-items { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pot-item { padding: 6px 12px; border-radius: 999px; border: 2px solid #d6b06a; background: #fff; color: #5b3a1e; font-size: 14px; font-weight: 600; cursor: pointer; }
+    .pot-item:hover { background: #fff3d6; }
+    .pot-empty { color: #b9a27a; font-size: 13px; }
+    .ingredient-bar h4 { font-size: 15px; color: #5b3a1e; margin-bottom: 8px; }
+    .ingredient-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+    .ingredient-chip { padding: 8px 12px; border-radius: 999px; border: 2px solid #9ecb7a; background: #f2fbe8; color: #3c6b2f; font-size: 14px; font-weight: 600; cursor: pointer; }
+    .ingredient-chip:hover { background: #e3f5d2; transform: translateY(-1px); }
+    .ingredient-chip .ing-count { color: #7a9a68; font-size: 12px; }
+    .ingredient-chip.missing { border-color: #ddd; background: #f6f6f6; color: #aaa; cursor: not-allowed; }
+    .ingredient-chip.missing .ing-count { color: #bbb; }
+    .cooking-actions { display: flex; gap: 10px; justify-content: center; margin-top: 4px; }
+    .pot-clear { padding: 10px 18px; border-radius: 999px; border: none; background: #eee; color: #777; font-weight: 700; cursor: pointer; }
+    .pot-cook { padding: 10px 26px; border-radius: 999px; border: none; background: linear-gradient(180deg, #ff9a3c, #f07818); color: #fff; font-size: 16px; font-weight: 800; cursor: pointer; box-shadow: 0 3px 10px rgba(240,120,24,.35); }
+    .pot-cook:disabled { background: #d6d6d6; color: #777; cursor: not-allowed; box-shadow: none; }
 
     .bestiary-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; margin-top: 10px; }
     .bestiary-card { padding: 10px; background: #fff; border-radius: 12px; text-align: center; cursor: pointer; border: 2px solid transparent; transition: all .15s; }

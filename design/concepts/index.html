@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>采蘑菇的小姑娘 · 小屋系统界面 · 3 种设计方案对比</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    background: linear-gradient(180deg, #f4e4c1 0%, #d8b88a 100%);
+    margin: 0;
+    padding: 32px 24px 64px;
+    color: #4a3520;
+  }
+  .header {
+    max-width: 1400px;
+    margin: 0 auto 32px;
+    text-align: center;
+  }
+  .header h1 {
+    font-size: 32px;
+    margin: 0 0 8px;
+    color: #6b4226;
+    font-weight: 700;
+  }
+  .header p {
+    font-size: 15px;
+    color: #6b4226;
+    margin: 4px 0;
+    opacity: 0.85;
+  }
+  .design-row {
+    max-width: 1400px;
+    margin: 0 auto 40px;
+    background: #fff8e7;
+    border-radius: 20px;
+    padding: 28px 28px 32px;
+    box-shadow: 0 6px 24px rgba(107, 66, 38, 0.15);
+    border: 3px solid #c9a06b;
+  }
+  .design-title {
+    display: inline-block;
+    background: #6b4226;
+    color: #fff8e7;
+    padding: 6px 16px;
+    border-radius: 100px;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  .design-name {
+    font-size: 26px;
+    font-weight: 700;
+    margin: 6px 0 8px;
+    color: #6b4226;
+  }
+  .design-desc {
+    font-size: 14px;
+    color: #6b4226;
+    opacity: 0.85;
+    margin-bottom: 20px;
+    line-height: 1.6;
+  }
+  .imgs {
+    display: grid;
+    grid-template-columns: 1fr 1.4fr;
+    gap: 18px;
+  }
+  .img-card {
+    background: #fdf3da;
+    border-radius: 14px;
+    padding: 12px;
+    border: 2px solid #d4b583;
+  }
+  .img-card .label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #6b4226;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .img-card .label::before {
+    content: "";
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    background: #c97f3a;
+    border-radius: 50%;
+  }
+  .img-card img {
+    width: 100%;
+    border-radius: 8px;
+    display: block;
+  }
+  .meta {
+    max-width: 1400px;
+    margin: 0 auto 24px;
+    background: #fff8e7;
+    border-radius: 14px;
+    padding: 16px 20px;
+    border: 2px solid #d4b583;
+    font-size: 14px;
+    color: #6b4226;
+    line-height: 1.7;
+  }
+  .meta strong { color: #6b4226; }
+  .zones {
+    margin-top: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .zone {
+    padding: 3px 10px;
+    background: #f4d9a8;
+    border-radius: 100px;
+    font-size: 12px;
+    color: #6b4226;
+  }
+</style>
+</head>
+<body>
+  <div class="header">
+    <h1>采蘑菇的小姑娘 · 小屋系统界面方案对比</h1>
+    <p>3 套完全不同的视觉风格 · 每套包含「开始游戏主界面」与「小屋系统总览（仓库 / 烹饪 / 炼金 / 图鉴）」两张</p>
+    <p>点击图片可放大查看原图 · 风格锚点为低多边形 3D · 暖色木质 · 温馨亲子感</p>
+  </div>
+
+  <div class="meta">
+    <strong>设计目标提醒：</strong>素材所用 IP 是云南菌菇主题 + 小姑娘随奶奶采蘑菇的童话世界。整体风格需保留：低多边形温馨 3D / 暖色调 / 木质主材 / 蘑菇作为亮点 / 适配 9 岁小朋友的亲切感。
+  </div>
+
+  <!-- Design A -->
+  <div class="design-row">
+    <span class="design-title">设计 A</span>
+    <div class="design-name">原木 3D 实景风</div>
+    <div class="design-desc">
+      最贴合你现有游戏实景的方案。所有界面直接以"小木屋"作为场景，4 个功能是木屋里的 4 个分区（仓库、灶台、炼金桌、绘本台），小姑娘在中央。好处是玩家从游戏内 3D 关卡 → 进入小屋，不会感到风格跳脱；HUD 可继续用现有 ui-task-panel、basket-bar 等素材拼搭。
+    </div>
+    <div class="imgs">
+      <div class="img-card">
+        <div class="label">A1 · 开始游戏主界面</div>
+        <img src="A1_start_3d_lowpoly.png" alt="A1 start">
+      </div>
+      <div class="img-card">
+        <div class="label">A2 · 小屋系统总览（4 个分区同框可见）</div>
+        <img src="A2_cabin_3d_lowpoly.png" alt="A2 cabin">
+      </div>
+    </div>
+    <div class="zones">
+      <span class="zone">WAREHOUSE 仓库</span>
+      <span class="zone">COOKING 烹饪</span>
+      <span class="zone">ALCHEMY 炼金</span>
+      <span class="zone">ENCYCLOPEDIA 图鉴</span>
+    </div>
+  </div>
+
+  <!-- Design B -->
+  <div class="design-row">
+    <span class="design-title">设计 B</span>
+    <div class="design-name">儿童绘本风</div>
+    <div class="design-desc">
+      把小木屋变成一本翻开的绘本，每个房间画成独立的圆形 / 拱形小插图，仿佛绘本的一页。角色和助手是软萌的拟人蘑菇。视觉柔软度最高、最像童话书，更适合故事叙述、剧情向展示或营销素材；如果你的目标人群是 9 岁以下、阅读性强的，这款最讨喜。
+    </div>
+    <div class="imgs">
+      <div class="img-card">
+        <div class="label">B1 · 开始游戏主界面（童话绘本封面感）</div>
+        <img src="B1_start_storybook.png" alt="B1 start">
+      </div>
+      <div class="img-card">
+        <div class="label">B2 · 小屋系统总览（四个房间像绘本四格插画）</div>
+        <img src="B2_cabin_storybook.png" alt="B2 cabin">
+      </div>
+    </div>
+    <div class="zones">
+      <span class="zone">PANTRY 仓库</span>
+      <span class="zone">HEARTH 烹饪</span>
+      <span class="zone">APOTHECARY 炼金</span>
+      <span class="zone">STORY NOOK 图鉴</span>
+    </div>
+  </div>
+
+  <!-- Design C -->
+  <div class="design-row">
+    <span class="design-title">设计 C</span>
+    <div class="design-name">古董木工组合柜风</div>
+    <div class="design-desc">
+      整个小屋系统是一座桃花心木古董橱柜，每个功能是一个抽屉 / 柜门 / 隔间。最有"物品收藏感"和匠人质感；图鉴放在上层、仓库像挂物柜、烹饪是可抽出砧板、炼金是带黄铜镶边的琥珀玻璃暗格。适合想强调"图鉴收藏成就"、"物品柜陈列感"的版本；如果你要把游戏做成复古博物馆 / 收藏家调性，这款最独特。
+    </div>
+    <div class="imgs">
+      <div class="img-card">
+        <div class="label">C1 · 开始游戏主界面（关着的古董柜子）</div>
+        <img src="C1_start_antique_cabinet.png" alt="C1 start">
+      </div>
+      <div class="img-card">
+        <div class="label">C2 · 小屋系统总览（柜子全部打开，4 个分区显形）</div>
+        <img src="C2_cabin_antique_cabinet.png" alt="C2 cabin">
+      </div>
+    </div>
+    <div class="zones">
+      <span class="zone">FORAGED HARVEST 仓库</span>
+      <span class="zone">PREPPATION 烹饪</span>
+      <span class="zone">APOTHECARY 炼金</span>
+      <span class="zone">MUSHROOM BESTIARY 图鉴</span>
+    </div>
+  </div>
+
+</body>
+</html>
