@@ -14,6 +14,9 @@ export class UI {
     this.missionTextEl = document.getElementById('mission-text');
     this.missionProgEl = document.getElementById('mission-progress');
     this._hintTimer = null;
+    // 小木屋中台的运行状态（拖拽后只刷新当前面板，不重置显示）
+    this._cabin = null;        // { sceneView, panelView, panelContent, ctx, callbacks }
+    this._activeZone = null;   // 当前打开的面板：'storage' | 'cooking' | 'alchemy' | 'bestiary' | null(木屋场景)
   }
 
   setLevelName(n) { this.levelNameEl.textContent = n; }
@@ -135,9 +138,14 @@ export class UI {
     const panelView = document.getElementById('cabin-panel');
     const panelContent = document.getElementById('cabin-panel-content');
 
+    // 保存运行状态（拖拽/烹饪后只刷新当前面板，不重置回木屋场景）
+    this._cabin = { sceneView, panelView, panelContent, ctx, callbacks };
+    this._activeZone = null;
+
     // 离开按钮
     hub.querySelector('#cabin-leave').onclick = () => {
       hub.style.display = 'none';
+      this._activeZone = null;
       callbacks.onLeave && callbacks.onLeave();
     };
     // 出发按钮
@@ -145,6 +153,7 @@ export class UI {
     this._updateDepartButton(ctx.missionComplete);
     departBtn.onclick = () => {
       hub.style.display = 'none';
+      this._activeZone = null;
       callbacks.onDepart && callbacks.onDepart();
     };
 
@@ -157,12 +166,14 @@ export class UI {
         else if (zone === 'cooking') this._renderCooking(panelContent, ctx, callbacks);
         else if (zone === 'alchemy') this._renderAlchemy(panelContent, ctx, callbacks);
         else if (zone === 'bestiary') this._renderBestiary(panelContent, ctx, callbacks);
+        this._activeZone = zone;
         sceneView.style.display = 'none';
         panelView.style.display = 'flex';
       };
     });
     // 返回按钮：回到木屋场景
     hub.querySelector('#cabin-back').onclick = () => {
+      this._activeZone = null;
       panelView.style.display = 'none';
       sceneView.style.display = 'block';
     };
@@ -170,6 +181,19 @@ export class UI {
     // 默认显示木屋场景
     sceneView.style.display = 'block';
     panelView.style.display = 'none';
+  }
+
+  // 拖拽/烹饪后只刷新当前打开的面板（不退出、不重置回木屋场景），
+  // 让玩家可以连续无限次操作，直到点「返回小木屋」或「离开」。
+  refreshActivePanel() {
+    if (!this._cabin) return;
+    const { panelContent, ctx, callbacks } = this._cabin;
+    panelContent.innerHTML = '';
+    const zone = this._activeZone;
+    if (zone === 'storage') this._renderStorage(panelContent, ctx, callbacks);
+    else if (zone === 'cooking') this._renderCooking(panelContent, ctx, callbacks);
+    else if (zone === 'alchemy') this._renderAlchemy(panelContent, ctx, callbacks);
+    else if (zone === 'bestiary') this._renderBestiary(panelContent, ctx, callbacks);
   }
 
   _updateDepartButton(missionComplete) {

@@ -258,7 +258,9 @@ function onStorageMove(fromZone, fromIdx, toZone) {
     if (res.reason === 'full') ui.hint('目标格子满了', 1200);
     return;
   }
-  openCabinHub(); // 重新渲染
+  // 关键：拖拽成功后只刷新当前面板，绝不退出/重置回木屋场景。
+  // 之前调 openCabinHub() 会重置 sceneView/panelView 显示，导致拖一个物品就退回小屋。
+  ui.refreshActivePanel();
 }
 
 // 烹饪（规则在 core/rules.js，配方在 content/recipes.js）
@@ -274,7 +276,7 @@ function onCook(recipeIdx) {
   ui.setHearts(game.hp);
   ui.setGold(inv.gold);
   ui.hint(`烹饪成功！+${r.hp} ❤️ +${r.gold} 金币`, 2200);
-  openCabinHub(); // 刷新
+  ui.refreshActivePanel(); // 只刷新当前面板，停留在烹饪台，可连续做菜
 }
 
 // 落石更新（多落石；状态机依赖 Three.js 表现对象，留在编排层）
