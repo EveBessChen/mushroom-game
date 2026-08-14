@@ -127,6 +127,10 @@ export class UI {
     if (!open) { hub.style.display = 'none'; return; }
     hub.style.display = 'flex';
 
+    // 4b：cabin-interior.png 已生成（基于 A2_cabin_3d_lowpoly.png 图生图去掉小女孩），
+    // 给 #cabin-hub-box 加 .cabin-bg-actual 类，让木屋内部背景图生效
+    document.getElementById('cabin-hub-box')?.classList.add('cabin-bg-actual');
+
     const sceneView = document.getElementById('cabin-scene');
     const panelView = document.getElementById('cabin-panel');
     const panelContent = document.getElementById('cabin-panel-content');
@@ -417,7 +421,7 @@ export class StoryScreen {
     { img: 'assets/textures/story/scene-5.png',
       text: '如今小姑娘已经十岁了。奶奶的年纪越来越大，身体也大不如前。' },
     { img: 'assets/textures/story/scene-6.png',
-      text: '有一天，奶奶在田里倒下了。听村里的老人说，山顶那传说中的七彩蘑菇，能治好奶奶的病。' },
+      text: '听村里的老人说，山顶的七彩蘑菇能治好奶奶的病。小姑娘鼓起勇气，背起小竹篓，第一次独自走进了神秘的山林。' },
     { img: 'assets/textures/story/scene-7.png',
       text: '为了实现奶奶采遍山里所有蘑菇的心愿，也为了找回那朵七彩蘑菇，小姑娘背起竹篓，踏上了旅程。' },
   ];
