@@ -351,7 +351,7 @@ export class UI {
       if (have > 0) {
         return `<button class="ingredient-chip" data-id="${id}">${t?.icon || '🍄'}${t?.name || id} <span class="ing-count">×${have}</span></button>`;
       }
-      return `<button class="ingredient-chip missing" disabled>${t?.icon || '🍄'}${t?.name || id} <span class="ing-count">×0（还没获得）</span></button>`;
+      return `<button class="ingredient-chip missing" data-id="${id}" disabled>${t?.icon || '🍄'}${t?.name || id} <span class="ing-count">×0（还没获得）</span></button>`;
     }).join('');
 
     content.innerHTML = `
