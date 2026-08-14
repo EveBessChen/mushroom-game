@@ -34,6 +34,12 @@ for (const [lid, lvl] of Object.entries(LEVELS)) {
   for (const s of (lvl.scrolls || [])) {
     if (!SCROLL_TYPES[s.type]) fail(`${lid} 卷轴类型不存在: ${s.type}`);
   }
+  for (const br of (lvl.bridges || [])) {
+    // 桥中心在 bounds+5 内（可以贴边）+ halfX/halfZ 合法且小于 10
+    if (Math.hypot(br.x, br.z) > b + 5) fail(`${lid} 桥中心越界: (${br.x}, ${br.z})`);
+    if (!(br.halfX > 0 && br.halfZ > 0)) fail(`${lid} 桥半宽非法: ${JSON.stringify(br)}`);
+    if (br.halfX > 10 || br.halfZ > 10) fail(`${lid} 桥过大: 半宽 ${br.halfX}/${br.halfZ}`);
+  }
   // 出生点/小木屋是圆形地图边缘的地标（略超 bounds 是设计意图：
   // 玩家移动边界是 bounds-2，进木屋触发距离 6.5，故允许 bounds+8 内的地标）
   if (Math.hypot(lvl.playerStart.x, lvl.playerStart.z) > b + 8) fail(`${lid} 出生点太远`);

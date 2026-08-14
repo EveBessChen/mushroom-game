@@ -60,6 +60,7 @@ async function loadLevel(levelId) {
     for (const r of world.rockZones) {
       scene.remove(r.warn); scene.remove(r.rock);
     }
+    if (world.bridges) for (const b of world.bridges) scene.remove(b.mesh);
   }
 
   setLevel(levelId);

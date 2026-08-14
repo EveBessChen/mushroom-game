@@ -5,7 +5,7 @@ import {
   movePlayer, missionProgress, isMissionComplete, applyDamage,
   canCook, applyCookCost, moveBetweenZones, addItem,
 } from '../src/core/rules.js';
-import { groundHeight, sampleRiverColliders } from '../src/core/terrain.js';
+import { groundHeight, sampleRiverColliders, isOnBridge } from '../src/core/terrain.js';
 
 let passed = 0, failed = 0;
 function test(name, fn) {
@@ -155,7 +155,7 @@ test('sampleRiverColliders level-01 河流点数充足', () => {
     { x: -38, z: -6 }, { x: -22, z: -2 }, { x: -8, z: -10 },
     { x: 6, z: -3 }, { x: 18, z: -10 }, { x: 38, z: -8 },
   ];
-  const colliders = sampleRiverColliders(river, 4.5, 1.5);
+  const colliders = sampleRiverColliders(river, 4.5, [], 1.5);
   assert.ok(colliders.length > 40, `至少 40 个点（实际 ${colliders.length}）`);
   assert.equal(colliders[0].r, 2.25, '半径 = riverWidth/2');
   assert.equal(colliders[0].x, -38);
@@ -172,7 +172,7 @@ test('movePlayer 被河流碰撞器推出', () => {
   // 玩家在 (0, 0)，河控制点 (0, -8) 附近，river collider 也在那
   // 玩家向 -z 方向走，最终会被河流 collider 推回（不会穿过河）
   const river = [{ x: -10, z: -8 }, { x: 10, z: -8 }];
-  const riverColliders = sampleRiverColliders(river, 4.5, 1.5);
+  const riverColliders = sampleRiverColliders(river, 4.5, [], 1.5);
   // 从 (0, 0) 向 -z 走，每帧 dt=0.0167（60fps），共 300 帧=5 秒。
   // 每帧步长 0.13 远小于 collider 间距 1.5，不会跳过碰撞。
   let pos = { x: 0, z: 0 };
@@ -187,6 +187,76 @@ test('movePlayer 被河流碰撞器推出', () => {
   assert.ok(pos.z > -10, `应被河流挡住，z 应 > -10（实际 ${pos.z}）`);
   // 玩家从 -z 方向靠近，被推回对岸，停在 z ≈ -8 + 2.25 + 0.6 = -5.15 附近
   assert.ok(Math.abs(pos.z - (-8 + 2.25 + 0.6)) < 1.5, `玩家 z 应停在河对岸边界附近 -5.15±1.5，实际 ${pos.z}`);
+});
+
+// ---- 桥：覆盖区的河水碰撞器被剔除，玩家可以走上去 ----
+test('isOnBridge 矩形命中判定', () => {
+  const b = { x: 0, z: -7, halfX: 3, halfZ: 3 };
+  assert.ok(isOnBridge(0, -7, b), '中心点应在桥上');
+  assert.ok(isOnBridge(2.9, -7, b), 'x 接近边界应在');
+  assert.ok(!isOnBridge(3.1, -7, b), 'x 超边界应不在');
+  assert.ok(!isOnBridge(0, -10.1, b), 'z 在桥下方应不在');
+});
+
+test('sampleRiverColliders 桥覆盖的碰撞点被剔除', () => {
+  // 河是横线 z=-7，长 80 单位（-40 到 40），采样后点数应非常多
+  const river = [{ x: -40, z: -7 }, { x: 40, z: -7 }];
+  const noBridge = sampleRiverColliders(river, 4.5, []);
+  const bridges = [{ x: 0, z: -7, halfX: 3, halfZ: 3 }];
+  const onBridge = sampleRiverColliders(river, 4.5, bridges, 1.5);
+  // 桥覆盖区长度 (2*halfX)=6，河全长 80；理论上剔除 (6/spacing+1) ≈ 5 个点
+  assert.ok(onBridge.length < noBridge.length, `有桥应比没桥的 collider 少 (${onBridge.length} vs ${noBridge.length})`);
+  // 桥中心点 (0, -7) 不应该有 collider
+  const center = onBridge.find(c => Math.abs(c.x - 0) < 0.1 && Math.abs(c.z + 7) < 0.1);
+  assert.equal(center, undefined, '桥中心点的河水碰撞器应被剔除');
+  // 桥外的点（例如 x≈19.3, z=-7）仍应该有 collider（没误伤）
+  const outside = onBridge.find(c => Math.abs(c.x - 19.3) < 0.5 && Math.abs(c.z + 7) < 0.5);
+  assert.ok(outside, '桥外的河水碰撞器应保留');
+});
+
+test('movePlayer 走桥过河（桥覆盖区可穿过）', () => {
+  // 河 z=-7 全长 -40~40，只在桥的位置开口
+  const river = [{ x: -40, z: -7 }, { x: 40, z: -7 }];
+  const bridges = [{ x: 0, z: -7, halfX: 3, halfZ: 3 }];
+  const colliders = sampleRiverColliders(river, 4.5, bridges, 1.5);
+  // 从桥南方 (0, 5) 向 -z 走到桥北方 (0, -19) — 即穿过桥的开口
+  let pos = { x: 0, z: 5 };
+  let heading = Math.PI;
+  const stepDt = 0.0167;
+  let crossed = false;
+  for (let i = 0; i < 600; i++) {
+    const rr = movePlayer(pos, heading, { x: 0, y: -1 }, 0, stepDt, 38, colliders);
+    pos = { x: rr.x, z: rr.z };
+    heading = rr.heading;
+    if (pos.z < -8.5) { crossed = true; break; }
+  }
+  assert.ok(crossed, `玩家应能过桥到 z<-8.5（实际 z=${pos.z.toFixed(2)}）`);
+});
+
+test('movePlayer 不在桥上时仍被河水挡住', () => {
+  // 河水一直挡着，但桥只在 x=0 处开口，所以走 (10, 5) 向 -z 仍会被挡
+  const river = [{ x: -40, z: -7 }, { x: 40, z: -7 }];
+  const bridges = [{ x: 0, z: -7, halfX: 3, halfZ: 3 }];
+  const colliders = sampleRiverColliders(river, 4.5, bridges, 1.5);
+  let pos = { x: 10, z: 5 };
+  let heading = Math.PI;
+  for (let i = 0; i < 300; i++) {
+    const rr = movePlayer(pos, heading, { x: 0, y: -1 }, 0, 0.0167, 38, colliders);
+    pos = { x: rr.x, z: rr.z };
+    heading = rr.heading;
+  }
+  // 玩家停在 x≈10 附近、z > -8（被河挡住没过桥）
+  assert.ok(pos.z > -8, `不在桥附近时仍被河水挡住，z 应 > -8（实际 ${pos.z}）`);
+});
+
+// ---- 地形高度（用于确认河流 mesh 应该跟随地面） ----
+test('groundHeight 在地图边缘会被抬升（河水 mesh 必须跟随地形）', () => {
+  const bounds = 38;
+  // 河流 level-01 的两个端点都在 d≈38 附近
+  const yEdge = groundHeight(-38, -6, bounds);
+  const yMiddle = groundHeight(0, -7, bounds);
+  assert.ok(yEdge > 0.5, `边缘地形应被抬升 > 0.5（实际 ${yEdge}）`);
+  assert.ok(Math.abs(yMiddle) < 0.2, `中部地形应接近 0（实际 ${yMiddle}）`);
 });
 
 console.log(`\n${failed === 0 ? '✅' : '❌'} V1 测试：${passed} 通过，${failed} 失败`);

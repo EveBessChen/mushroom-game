@@ -21,11 +21,23 @@ export function groundHeight(x, z, bounds) {
   return bump * 0.3 + edge * 3;
 }
 
+// 桥在世界坐标系下的「半宽矩形」：中心 (x, z)，半宽 halfX（沿 X 轴），
+// 半宽 halfZ（沿 Z 轴）。在 sampleRiverColliders 中，被任意一座桥覆盖的
+// 河水碰撞点会被剔除，让玩家可以走上去。
+// 桥方向用绝对坐标轴的好处：与河流控制点的方向无关，
+// 改河流数据不会让桥突然变成"斜的"。
+export function isOnBridge(px, pz, bridge) {
+  return Math.abs(px - bridge.x) <= bridge.halfX
+      && Math.abs(pz - bridge.z) <= bridge.halfZ;
+}
+
 // 把河流控制点数组采样成密集圆形碰撞器（玩家 movePlayer 会撞这些圆）
-// river: [{x,z}, ...] 控制点；riverWidth: 河流宽度；spacing: 相邻采样点距离（越小越密）
-// 返回 [{x, z, r}] 列表，r = riverWidth / 2
-// 与 minimap.js 用同一份 river 数据画河，视觉和碰撞天然同步
-export function sampleRiverColliders(river, riverWidth, spacing = 1.5) {
+// river: [{x,z}, ...] 控制点；riverWidth: 河流宽度；
+// bridges: [{x, z, halfX, halfZ}, ...] 桥列表（可选）；
+// spacing: 相邻采样点距离（越小越密）。
+// 返回 [{x, z, r}] 列表，r = riverWidth / 2。
+// 与 minimap.js 用同一份 river 数据画河，视觉和碰撞天然同步。
+export function sampleRiverColliders(river, riverWidth, bridges = [], spacing = 1.5) {
   if (!river || river.length < 2) return [];
   const r = riverWidth / 2;
   const colliders = [];
@@ -36,7 +48,15 @@ export function sampleRiverColliders(river, riverWidth, spacing = 1.5) {
     const steps = Math.max(1, Math.ceil(len / spacing));
     for (let s = 0; s <= steps; s++) {
       const t = s / steps;
-      colliders.push({ x: a.x + dx * t, z: a.z + dz * t, r });
+      const px = a.x + dx * t;
+      const pz = a.z + dz * t;
+      // 桥覆盖的采样点不放 collider（玩家从桥上走不会撞到河水）
+      let onBridge = false;
+      for (const br of bridges) {
+        if (isOnBridge(px, pz, br)) { onBridge = true; break; }
+      }
+      if (onBridge) continue;
+      colliders.push({ x: px, z: pz, r });
     }
   }
   return colliders;

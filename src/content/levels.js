@@ -13,6 +13,11 @@ export const LEVELS = {
       { x: 6, z: -3 }, { x: 18, z: -10 }, { x: 38, z: -8 },
     ],
     riverWidth: 4.5,
+    // 木桥（玩家过河用）：中心在世界坐标系下的矩形，半宽 halfX 沿 X 轴，半宽 halfZ 沿 Z 轴。
+    // 河宽 4.5，所以 halfX=3 halfZ=3 足以完全盖住河面（河水采样点会落在矩形内的部分被剔除）。
+    bridges: [
+      { x: 0, z: -7, halfX: 3, halfZ: 3 },
+    ],
     // 落石区（多个）
     rockZones: [
       { x: -8, z: 6, radius: 4, warnTime: 2.0, damage: 1 },
@@ -83,6 +88,9 @@ export const LEVELS = {
       { x: 8, z: 6 }, { x: 22, z: 0 }, { x: 42, z: 4 },
     ],
     riverWidth: 5,
+    bridges: [
+      { x: 0, z: 2, halfX: 3.2, halfZ: 3.2 },
+    ],
     // 3 个落石区（难度更高）
     rockZones: [
       { x: -14, z: 8, radius: 4, warnTime: 2.0, damage: 1 },

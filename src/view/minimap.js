@@ -43,6 +43,36 @@ export class GameMap {
       ctx.stroke();
     }
 
+    // 河上的木桥（横向木板桥）：棕色矩形 + 白色横条纹理，标注桥能过河
+    if (lvl.bridges) {
+      for (const br of lvl.bridges) {
+        const [bx, by] = this.proj(br.x, br.z, size);
+        const w = (br.halfX * 2 / (2 * this.b)) * size;
+        const h = (br.halfZ * 2 / (2 * this.b)) * size;
+        // 桥面（深棕）
+        ctx.fillStyle = '#7b4a21';
+        ctx.fillRect(bx - w / 2, by - h / 2, w, h);
+        // 木板横条（浅色板缝）
+        ctx.fillStyle = '#c89968';
+        const slatCount = 5;
+        for (let i = 0; i < slatCount; i++) {
+          const t = (i + 0.5) / slatCount - 0.5;
+          const sy = by + t * h * 0.85;
+          ctx.fillRect(bx - w / 2, sy - 1, w, 2);
+        }
+        // 描边
+        ctx.strokeStyle = '#3a2515';
+        ctx.lineWidth = Math.max(1, size * 0.005);
+        ctx.strokeRect(bx - w / 2, by - h / 2, w, h);
+        if (labels) {
+          ctx.fillStyle = '#3a2515';
+          ctx.font = `${size * 0.038}px sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.fillText('木桥', bx, by + h * 0.42);
+        }
+      }
+    }
+
     // 树
     ctx.fillStyle = '#2e8b57';
     for (const [x, z, s] of lvl.trees) {
@@ -144,7 +174,7 @@ export class GameMap {
       const ly = bs - bs * 0.05;
       bctx.font = `${bs * 0.032}px sans-serif`; bctx.textAlign = 'left';
       bctx.fillStyle = '#2c2c2a';
-      bctx.fillText('⚪你  🟤小木屋  🔵河流  ●蘑菇  🟡金币  📜卷轴  红圈=落石区', bs * 0.04, ly);
+      bctx.fillText('⚪你  🟤小木屋  🔵河流  🟫木桥  ●蘑菇  🟡金币  📜卷轴  红圈=落石区', bs * 0.04, ly);
     }
   }
 }
