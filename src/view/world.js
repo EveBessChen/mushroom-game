@@ -73,72 +73,69 @@ function makeRiver(scene, lvl) {
   return group;
 }
 
-// 低多边形木板桥：长度沿 X 跨河，宽度沿 Z 沿河。桥板是几块厚木板 + 两边栏杆。
-// 数据由 levels.js 给的 halfX/halfZ 决定外观尺寸（碰撞剔除用同一份）。
+// 低多边形木板桥：桥面横跨河流——河流大致沿 X 轴（东西）走，
+// 所以桥的「长边」沿 Z 轴（南北，跨越河岸两侧），「短边」沿 X 轴（沿河方向）。
+// 数据由 levels.js 给的 halfX（沿河半宽）/ halfZ（跨河半长）决定外观尺寸（碰撞剔除用同一份）。
 function makeBridge(scene, bridge, lvl) {
-  const isPlayerPassable = true;
   const g = new THREE.Group();
 
   // 桥面：略厚一点（视觉上像木板），高度贴近地面（不要陷下去，但又要保证玩家走上去不被卡）
   const boardMat = new THREE.MeshStandardMaterial({ color: 0x9b6a3f, roughness: 0.85, metalness: 0, flatShading: true });
-  const boardW = bridge.halfX * 2; // 沿 X 跨越方向
-  const boardD = bridge.halfZ * 2; // 沿 Z 河方向
+  const widthX = bridge.halfX * 2; // 沿 X（沿河方向，桥的宽度）
+  const lengthZ = bridge.halfZ * 2; // 沿 Z（跨越河方向，桥的长度，两头各搭在河两岸）
   const boardH = 0.35;
 
   // 把桥面定位到当地地面高度上 + 让桥面比地面高一点点，避免踩上去视觉上卡进草地
   const y = groundHeight(bridge.x, bridge.z, lvl.bounds) + 0.18;
-  const board = new THREE.Mesh(new THREE.BoxGeometry(boardW, boardH, boardD), boardMat);
+  const board = new THREE.Mesh(new THREE.BoxGeometry(widthX, boardH, lengthZ), boardMat);
   board.position.set(bridge.x, y, bridge.z);
   board.castShadow = true;
   board.receiveShadow = true;
   g.add(board);
 
-  // 木板纹理（横着的板条）：沿 Z 画几条深色边框
+  // 木板条：横向铺（每块木板长边沿 X，即桥宽方向），沿 Z 一块接一块排到对岸
   const stripeMat = new THREE.MeshStandardMaterial({ color: 0x6b4626, roughness: 0.9 });
-  const stripeCount = 5;
+  const stripeCount = 6;
   for (let i = 0; i < stripeCount; i++) {
     const t = (i + 0.5) / stripeCount - 0.5;
     const stripe = new THREE.Mesh(
-      new THREE.BoxGeometry(boardW * 1.001, 0.04, 0.08),
+      new THREE.BoxGeometry(widthX * 0.98, 0.04, 0.12),
       stripeMat,
     );
-    stripe.position.set(bridge.x, y + boardH / 2 + 0.02, bridge.z + t * boardD * 0.85);
+    stripe.position.set(bridge.x, y + boardH / 2 + 0.02, bridge.z + t * lengthZ * 0.88);
     g.add(stripe);
   }
 
-  // 栏杆：两边各一排小立柱 + 顶部横木
+  // 栏杆：桥的两侧（沿 X 方向分开），沿 Z 方向延伸——从这岸一路到对岸
   const railMat = new THREE.MeshStandardMaterial({ color: 0x7b4a21, roughness: 0.85, flatShading: true });
   const railY = y + boardH / 2 + 0.55;
   for (const side of [-1, 1]) {
-    const railZ = bridge.z + side * (boardD / 2 - 0.15);
-    // 顶部横木
-    const top = new THREE.Mesh(new THREE.BoxGeometry(boardW * 1.02, 0.12, 0.16), railMat);
-    top.position.set(bridge.x, railY, railZ);
+    const railX = bridge.x + side * (widthX / 2 - 0.15);
+    // 顶部横木（沿 Z，横跨整座桥）
+    const top = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, lengthZ * 1.02), railMat);
+    top.position.set(railX, railY, bridge.z);
     top.castShadow = true;
     g.add(top);
-    // 立柱（两端 2 个 + 中间 2 个，共 4 个）
-    for (let i = 0; i < 4; i++) {
-      const px = bridge.x + (i / 3 - 0.5) * boardW * 0.95;
+    // 立柱沿 Z 排一排（两端 + 中间，共 5 根）
+    for (let i = 0; i < 5; i++) {
+      const pz = bridge.z + (i / 4 - 0.5) * lengthZ * 0.95;
       const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.05, 0.18), railMat);
-      post.position.set(px, railY - 0.55, railZ);
+      post.position.set(railX, railY - 0.55, pz);
       post.castShadow = true;
       g.add(post);
     }
   }
 
-  // 桥桩：4 根方木插在水面下方（视觉提示这里是桥，不是平地）
+  // 桥桩：2 根方木立在桥的两端（Z 方向，即两个岸边），视觉提示桥头搭在岸上
   const pileMat = new THREE.MeshStandardMaterial({ color: 0x5a3a1f, roughness: 0.95 });
-  for (const [px, pz] of [
-    [bridge.x - boardW / 2 + 0.6, bridge.z],
-    [bridge.x + boardW / 2 - 0.6, bridge.z],
-  ]) {
+  for (const pz of [bridge.z - lengthZ / 2 + 0.6, bridge.z + lengthZ / 2 - 0.6]) {
     const pile = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.9, 0.45), pileMat);
-    pile.position.set(px, y - 0.55, pz);
+    pile.position.set(bridge.x, y - 0.55, pz);
     g.add(pile);
   }
 
   scene.add(g);
-  return { mesh: g, bridge, isPlayerPassable };
+  return { mesh: g, bridge, isPlayerPassable: true };
 }
 
 function makeCabin(scene, lvl) {
